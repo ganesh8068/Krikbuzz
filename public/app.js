@@ -320,11 +320,12 @@ let request = 0;
 async function sync() {
   const id = ++request,
     s = await api("state");
-  if (request !== id) return;
-  if (game && game.seq > s.seq) return;
+  if (request !== id) return s.seq;
+  if (game && game.seq > s.seq) return s.seq;
   game = s;
   localStorage.match = JSON.stringify(s);
   render();
+  return s.seq;
 }
 function status(v) {
   online = v;
@@ -332,22 +333,36 @@ function status(v) {
   $("#status").classList.toggle("off", !v);
   if (game) options();
 }
+window.addEventListener("offline", () => {
+  status(false);
+  ws?.close();
+});
 async function connect() {
+  if (!navigator.onLine) {
+    status(false);
+    setTimeout(connect,1200);
+    return;
+  }
   try {
     if (!game) {
       await sync();
       seq = game.seq;
     }
+    const beforeConnect = game.seq;
     ws = new WebSocket(
       (location.protocol === "https:" ? "wss://" : "ws://") +
         location.host +
         "/ws?matchId=demo&since=" +
         seq,
     );
+    let catchingUp = true;
     ws.onopen = async () => {
       status(true);
       try {
-        await sync();
+        const snapshotSeq = await sync();
+        catchingUp=false;
+        if (snapshotSeq > beforeConnect) showRecap(beforeConnect, snapshotSeq, true);
+        if (seq > game.seq) await sync();
         leaders((await api("leaderboard")).leaderboard);
         chat = (await api("chat")).messages;
         messages();
@@ -361,6 +376,7 @@ async function connect() {
     };
     ws.onmessage = ({ data }) => {
       const b = JSON.parse(data);
+      if (b.type === "reaction") return floatReaction(b.emoji);
       if (b.type === "ball") {
         if (b.seq <= seq) return;
         if (b.seq !== seq + 1) {
@@ -395,7 +411,7 @@ async function connect() {
             localStorage.match = JSON.stringify(game);
             render();
             celebrate(b);
-          } else sync().catch(() => ws.close());
+          } else if (!catchingUp) sync().catch(() => ws.close());
         }
       } else if (b.type === "summary") {
         const item = game.balls.find((x) => x.seq === b.seq);
@@ -452,7 +468,9 @@ for (const b of $$("nav button"))
     });
   };
 function account() {
-  $("#account").textContent = auth ? auth.user.name : "Sign in";
+  $("#fan-name").hidden = !auth;
+  $("#fan-name").textContent = auth?.user.name || "";
+  $("#account").textContent = auth ? "Log out" : "Sign in";
   $("#account").title = auth ? "Sign out" : "Sign in";
 }
 function login() {
@@ -467,13 +485,93 @@ function login() {
   $("#login input").required = signup;
   $("dialog").showModal();
 }
-$("#account").onclick = () => {
-  if (!auth) return login();
+function clearSession() {
   auth = null;
   delete localStorage.auth;
+  if (game) {
+    game.pick = null;
+    localStorage.match = JSON.stringify(game);
+    options();
+  }
+  account();
+}
+$("#account").onclick = async () => {
+  if (!auth) return login();
+  const logout = api("auth/logout", {});
+  clearSession();
+  try {
+    await logout;
+    toast("Signed out");
+  } catch {
+    toast("Signed out locally. Could not revoke the server session.");
+  }
+};
+window.addEventListener("storage", (e) => {
+  if (e.key !== "auth") return;
+  auth = JSON.parse(e.newValue || "null");
   account();
   sync().catch(() => {});
-  toast("Signed out");
+});
+let recapId = 0;
+function closeRecap() {
+  recapId++;
+  $("#recap").hidden = true;
+  $("#show-recap").setAttribute("aria-expanded", "false");
+}
+async function showRecap(since, until, missed) {
+  const id = ++recapId;
+  $("#recap").hidden = false;
+  $("#show-recap").setAttribute("aria-expanded", "true");
+  const n = until - since;
+  $("#recap-title").textContent =
+    (missed ? "While you were away · " : "Match recap · ") +
+    n +
+    (n === 1 ? " delivery" : " deliveries");
+  const content = $("#recap-text");
+  content.textContent = "Checking the match history…";
+  try {
+    const data = await api("recap", { since, until });
+    if (id !== recapId) return;
+    content.innerHTML =
+      "<p>" +
+      esc(data.summary) +
+      " " +
+      esc(data.score) +
+      "</p><b>" +
+      (data.ai ? "AI highlight" : "Highlight") +
+      "</b> " +
+      esc(data.headline);
+  } catch {
+    if (id !== recapId) return;
+    content.innerHTML = "Recap unavailable. <button>Retry</button>";
+    content.querySelector("button").onclick = () =>
+      showRecap(since, until, missed);
+  }
+}
+$("#hide-recap").onclick = closeRecap;
+$("#show-recap").onclick = () => {
+  if (!$("#recap").hidden) return closeRecap();
+  if (!game || !online) return toast("Reconnect to load the recap.");
+  showRecap(Math.max(game.balls[0].seq - 1, game.seq - 12), game.seq, false);
+};
+function floatReaction(emoji) {
+  const box = $("#floaters");
+  if (box.childElementCount >= 12) box.firstChild.remove();
+  const item = document.createElement("span");
+  item.textContent = emoji;
+  item.style.left = 8 + Math.random() * 82 + "%";
+  box.append(item);
+  setTimeout(() => item.remove(), 2300);
+}
+$("#reactions").onclick = async (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  if (!auth) return login();
+  if (!online) return toast("Reconnect to send reactions.");
+  try {
+    await api("reactions", { emoji: e.target.textContent });
+  } catch (err) {
+    toast(err.message);
+  }
 };
 $("#switch").onclick = () => {
   signup = !signup;

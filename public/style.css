@@ -1161,3 +1161,162 @@ article:hover {
     }
   }
 }
+#fan-name {
+  font-weight: 600;
+  max-width: 98px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: -12px;
+}
+#hero {
+  position: relative;
+  margin-bottom: 0;
+  border-radius: 18px 18px 0 0;
+}
+#floaters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#floaters span {
+  position: absolute;
+  bottom: 8%;
+  font-size: 30px;
+  filter: drop-shadow(0 2px 5px #13233855);
+  animation: float-up 2.3s ease-out forwards;
+}
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(15px) scale(0.55);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate(12px, -104px) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-10px, -210px);
+    opacity: 0;
+  }
+}
+#actions,
+#reactions,
+#show-recap,
+.recap-head {
+  display: flex;
+  align-items: center;
+}
+#actions,
+.recap-head {
+  justify-content: space-between;
+}
+#actions {
+  padding: 9px 22px;
+  background: white;
+  border: 1px solid var(--line);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  margin-bottom: 18px;
+}
+#show-recap {
+  border-radius: 10px;
+  background: #f3eeff;
+  color: #6439c2;
+  padding: 10px 15px;
+  font-size: 14px;
+}
+#show-recap:hover,
+#show-recap[aria-expanded="true"] {
+  background: #e6dbff;
+}
+#reactions {
+  gap: 6px;
+}
+#reactions:before {
+  content: "React live";
+  font-size: 12px;
+  color: var(--grey);
+  margin-right: 6px;
+  font-weight: 600;
+}
+#reactions button {
+  width: 38px;
+  height: 38px;
+  font-size: 22px;
+  border-radius: 50%;
+}
+#reactions button:hover {
+  background: #f1f3fa;
+  transform: scale(1.15);
+}
+#recap {
+  background: linear-gradient(110deg, #f2edff, #fff);
+  border: 1px solid #ded5fa;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  padding: 14px 22px 18px;
+  color: #293555;
+  line-height: 1.55;
+}
+#recap h2,
+#recap-text b {
+  color: #5b32b0;
+}
+#recap-text b {
+  margin-right: 6px;
+}
+#recap-text p {
+  margin: 5px 0;
+}
+#hide-recap {
+  font-size: 24px;
+  height: 32px;
+  width: 32px;
+}
+@media (max-width: 990px) {
+  #fan-name {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  #actions {
+    padding: 7px 9px;
+    margin-bottom: 14px;
+  }
+  #reactions {
+    gap: 0;
+  }
+  #reactions:before {
+    display: none;
+  }
+  #reactions button {
+    width: clamp(29px, 8.8vw, 38px);
+    font-size: 19px;
+  }
+  #show-recap {
+    padding: 9px 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  #recap {
+    padding: 10px 14px 14px;
+    font-size: 13px;
+  }
+  #recap h2 {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #floaters span {
+    animation: none;
+    bottom: 28%;
+  }
+  #reactions button:hover {
+    transform: none;
+  }
+}

@@ -8,7 +8,7 @@ Use Node 24 with built-in SQLite. In this directory run `npm ci`, then `npm star
 
 For AI, start Ollama with `ollama serve` if needed and run `ollama pull qwen3:4b` once. Warm it with `ollama run qwen3:4b "Hello"` before measuring. No cloud credentials are needed. The default endpoint is http://127.0.0.1:11434. Set OLLAMA_URL and MODEL to override it. Prompts target Qwen3. NO_AI=1 selects deterministic fallbacks.
 
-Sign up through **Sign in → Create account**. The server always assigns fan. Grant an existing user admin locally with `node admin.js fan@example.com`. Set DB consistently for both processes. An admin POST to simulate advances one delivery immediately. Passwords use salted scrypt, random session tokens are stored as digests and expire in seven days. Signing out clears this browser’s token. It does not revoke other sessions.
+Sign up through **Sign in → Create account**. The server always assigns fan. Grant an existing user admin locally with `node admin.js fan@example.com`. Set DB consistently for both processes. An admin POST to simulate advances one delivery immediately. Passwords use salted scrypt, random session tokens are stored as digests and expire in seven days. Log out revokes this token on the server and clears it across local tabs. Other devices stay signed in. Offline logout clears the local token only.
 
 ## Walkthrough
 
@@ -19,6 +19,12 @@ Sign up through **Sign in → Create account**. The server always assigns fan. G
 - **Moderation** — Authenticated fans get five submissions per sliding ten seconds including rejected attempts. Rules catch common abuse, then Qwen classifies remaining text before persistence. Blocked messages return 422. Timeouts or an unavailable model leave rules-only moderation, template commentary, deterministic highlights and the supported direct questions. Moderation can make mistakes. A public deployment should queue uncertain chat for review.
 - **Extras** — The microphone uses browser speech recognition when available. Wicket notifications require permission and an open connected page. There is no background push subscription. Service workers and voice features require localhost or HTTPS.
 
+## Recaps and reactions
+
+On reconnect the browser compares its saved delivery number with the fresh server snapshot. The recap counts runs, wickets and boundaries across that exact gap, even across demo rounds. Qwen selects a headline from up to six recorded moments. If the model cannot respond the latest candidate is used. The AI Recap button summarizes up to 12 recent deliveries in the current match when no automatic recap is open.
+
+Signed-in fans can tap an emoji below the scoreboard to broadcast it to all connected viewers. These reactions are ephemeral and limited to six per five seconds per account. The emoji buttons inside chat still insert text into the draft.
+
 ## API
 
 All request and response bodies use JSON. Use Authorization with a Bearer token for chat, predictions and admin simulation. The public demo allows questions.
@@ -28,6 +34,9 @@ All request and response bodies use JSON. Use Authorization with a Bearer token 
 | GET /api/health | status ok |
 | POST /api/auth/signup | email, password (6+ characters), name → token, user |
 | POST /api/auth/login | email, password → token, user |
+| POST /api/auth/logout | revoke current Bearer token |
+| POST /api/matches/demo/recap | since (exclusive), until (inclusive) → count, summary, score, headline, ai |
+| POST /api/matches/demo/reactions | emoji → broadcast reaction event |
 | GET /api/matches | array of live snapshots including next prediction window |
 | GET /api/matches/demo/balls?since=0 | balls array, exclusive lower bound across rounds |
 | POST /api/matches/demo/predictions | innings, over, bucket (0-5, 6-10, 11+), optional round |
@@ -42,7 +51,7 @@ All request and response bodies use JSON. Use Authorization with a Bearer token 
 - `node load.js` checks four consecutive balls on each of 50 sockets against the running server. Supply a base URL as an optional argument. Times compare server timestamps with the client clock, so synchronize clocks for remote measurements.
 - `node ai-check.js` exercises a warm local model. This is an integration check and depends on hardware and model availability.
 - For two local processes, start a dedicated Redis instance, set REDIS_URL to its URL, and launch two copies with different PORT values and the same absolute DB file on the same host. Both check the simulation deadline under a writer lock. Redis distributes live events and a SQLite cursor check repairs missed ball publications. Use a dedicated Redis instance per demo. Run `node redis-check.js` with a separate test Redis (defaults to port 16389) and free ports 3021 and 3022. It checks cross-process chat and delivery sequences.
-- For hosting, configure HOST=0.0.0.0, PORT, a writable persistent DB path and private Ollama access. Terminate TLS at a reverse proxy that supports WebSocket upgrades and long idle timeouts. Keep one always-on host with local SQLite storage. Do not share SQLite over a network filesystem. Add edge limits for authentication, AI and replay, session revocation, backups and monitoring before exposing to the public.
+- For hosting, configure HOST=0.0.0.0, PORT, a writable persistent DB path and private Ollama access. Terminate TLS at a reverse proxy that supports WebSocket upgrades and long idle timeouts. Keep one always-on host with local SQLite storage. Do not share SQLite over a network filesystem. Add edge limits for authentication, AI and replay, backups and monitoring before exposing to the public.
 
 ### At 100,000 fans
 

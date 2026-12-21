@@ -270,3 +270,80 @@ export async function highlights(t, base) {
   );
   return order && [...order].map((i) => facts[i]);
 }
+
+// The model edits the running order. Only recorded facts can appear in the recap.
+export async function recap(balls) {
+  const first = balls[0],
+    last = balls.at(-1);
+  const runs = balls.reduce((sum, b) => sum + b.runs, 0);
+  const wickets = balls.filter((b) => b.wicket);
+  const boundaries = balls.filter((b) => [4, 6].includes(b.kind));
+  const team = (b) => (b.innings === 1 ? "Australia" : "India");
+  const across = last.round - first.round;
+  const summary =
+    (across ? "Across " + (across + 1) + " demo matches, " : "") +
+    runs +
+    " run" +
+    (runs === 1 ? "" : "s") +
+    ", " +
+    wickets.length +
+    " wicket" +
+    (wickets.length === 1 ? "" : "s") +
+    " and " +
+    boundaries.length +
+    " boundar" +
+    (boundaries.length === 1 ? "y" : "ies") +
+    ".";
+  const score =
+    team(last) +
+    " reached " +
+    last.score +
+    "/" +
+    last.wickets +
+    " after " +
+    last.overs +
+    " overs.";
+  const moments = balls.filter(
+    (b) => b.finished || b.wicket || b.kind === 6 || b.kind === 4,
+  );
+  const candidates = (moments.length ? moments : [last]).slice(-6).map((b) => {
+    const label =
+      (across ? "Match " + b.round + " · " : "") +
+      team(b) +
+      " " +
+      (b.over - 1) +
+      "." +
+      b.ball +
+      " — ";
+    if (b.finished)
+      return label + "Innings closed at " + b.score + "/" + b.wickets + ".";
+    if (b.wicket) return label + b.bowler + " dismissed " + b.batter + ".";
+    return (
+      label +
+      b.bowler +
+      " to " +
+      b.batter +
+      ", " +
+      (b.legal
+        ? b.runs + " run" + (b.runs === 1 ? "" : "s")
+        : b.kind === "Wd"
+          ? "wide"
+          : "no ball") +
+      "."
+    );
+  });
+  const key = await choose(
+    "Pick the headline moment for a cricket recap. Prioritize innings endings, wickets and sixes. Return its index. " +
+      JSON.stringify({ ...candidates }),
+    Object.keys(candidates),
+    4500,
+  );
+  const headline = candidates[key] || candidates.at(-1);
+  return {
+    count: balls.length,
+    summary,
+    score,
+    headline,
+    ai: key !== undefined,
+  };
+}

@@ -26,7 +26,7 @@
           title="Wicket alerts"
         >
           <i class="bell"></i></button
-        ><button id="account">Sign in</button>
+        ><span id="fan-name" hidden></span><button id="account">Sign in</button>
       </div>
     </header>
     <main class="wrap">
@@ -40,6 +40,27 @@
         </div>
         <div id="score" aria-live="polite">Loading the match…</div>
         <div id="strip"></div>
+        <div id="floaters" aria-hidden="true"></div>
+      </section>
+      <section id="actions" aria-label="Match actions">
+        <button id="show-recap" aria-controls="recap" aria-expanded="false">
+          <i class="spark"></i> AI Recap
+        </button>
+        <div id="reactions" role="group" aria-label="Send a live fan reaction">
+          <button aria-label="Fire">🔥</button
+          ><button aria-label="Applause">👏</button
+          ><button aria-label="Love">❤️</button
+          ><button aria-label="Wow">😮</button
+          ><button aria-label="India">🇮🇳</button
+          ><button aria-label="Australia">🇦🇺</button>
+        </div>
+      </section>
+      <section id="recap" hidden>
+        <div class="recap-head">
+          <h2 id="recap-title">Match recap</h2>
+          <button id="hide-recap" aria-label="Dismiss recap">×</button>
+        </div>
+        <div id="recap-text" role="status"></div>
       </section>
       <div class="grid">
         <section class="card" id="stream">

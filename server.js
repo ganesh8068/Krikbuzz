@@ -5,7 +5,7 @@ import { randomBytes, scrypt, timingSafeEqual, createHash } from "node:crypto";
 import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { fresh, deliver, next, buckets, bucket, points } from "./cricket.js";
-import { highlights, ask, commentary, fallback, blocked } from "./ai.js";
+import { recap, highlights, ask, commentary, fallback, blocked } from "./ai.js";
 const db = new DatabaseSync(process.env.DB || "live.sqlite");
 db.exec(`PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,name TEXT,salt TEXT,hash TEXT,role TEXT);
@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS balls(seq INTEGER PRIMARY KEY,data TEXT);
 CREATE TABLE IF NOT EXISTS game(id INTEGER PRIMARY KEY,data TEXT,seq INTEGER,due INTEGER);
 CREATE TABLE IF NOT EXISTS picks(round INTEGER,innings INTEGER,over INTEGER,uid INTEGER,bucket TEXT,points INTEGER,PRIMARY KEY(round,innings,over,uid));
 CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY,uid INTEGER,text TEXT,time INTEGER);
+CREATE TABLE IF NOT EXISTS reactions(uid INTEGER,time INTEGER);
 CREATE TABLE IF NOT EXISTS attempts(uid INTEGER,time INTEGER);`);
 const run = (q, ...a) => db.prepare(q).run(...a),
   get = (q, ...a) => db.prepare(q).get(...a),
@@ -295,6 +296,13 @@ const server = http.createServer(async (req, res) => {
       digest((req.headers.authorization || "").replace(/^Bearer /, "")),
       Date.now(),
     );
+    if (post && p === "/api/auth/logout") {
+      run(
+        "DELETE FROM sessions WHERE token=?",
+        digest((req.headers.authorization || "").replace(/^Bearer /, "")),
+      );
+      return reply({ status: "ok" });
+    }
     function snapshot() {
       const { data, seq } = get("SELECT * FROM game"),
         s = JSON.parse(data),
@@ -343,6 +351,24 @@ const server = http.createServer(async (req, res) => {
           }),
         );
     }
+    if (post && route === "recap") {
+      const { since, until } = body;
+      check(
+        Number.isSafeInteger(since) &&
+          since >= 0 &&
+          Number.isSafeInteger(until) &&
+          until > since &&
+          until <= get("SELECT seq FROM game").seq,
+      );
+      // Yield between batches so a long absence cannot block the live tick.
+      const missed = [];
+      for (let cursor = since; cursor < until; cursor += 500) {
+        missed.push(...replay(cursor, Math.min(cursor + 500, until)));
+        if (cursor + 500 < until)
+          await new Promise((resolve) => setImmediate(resolve));
+      }
+      return reply(await recap(missed));
+    }
     if (post && route === "ask") {
       check(
         typeof body.question === "string" &&
@@ -362,6 +388,21 @@ const server = http.createServer(async (req, res) => {
     }
     check(u, 401, "Sign in to continue.");
     check(post, 405);
+    if (route === "reactions") {
+      const emoji = body.emoji;
+      check(["🔥", "👏", "❤️", "😮", "🇮🇳", "🇦🇺"].includes(emoji));
+      tx(() => {
+        run("DELETE FROM reactions WHERE time<=?", Date.now() - 5000);
+        check(
+          get("SELECT count(*) AS n FROM reactions WHERE uid=?", u.id).n < 6,
+          429,
+          "Give it a moment before reacting again.",
+        );
+        run("INSERT INTO reactions VALUES(?,?)", u.id, Date.now());
+      });
+      emit({ type: "reaction", emoji });
+      return reply({ status: "ok" });
+    }
     if (route === "simulate") {
       check(u.role === "admin", 403, "Admin only");
       return reply(tick(true));
