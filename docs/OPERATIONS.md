@@ -41,7 +41,28 @@ Open http://127.0.0.1:3000. For React hot reload, replace npm start with `npm ru
 
 ### Configuration
 
-Copy backend/.env.example to backend/.env for Node overrides. The Python service takes environment variables directly. Its example file is a reference, not automatically loaded. Keep the Grok key out of the frontend and Node environment.
+For local configuration, copy each workspace template once. These commands preserve existing files.
+
+    cp -n frontend/.env.example frontend/.env
+    cp -n backend/.env.example backend/.env
+
+### Frontend
+
+Edit frontend/.env for browser and Vite settings. VITE_ values are public and embedded during build. Restart Vite for development or rebuild for production. The default same-origin setup uses the Vite proxy during development and Express in production. A separate API origin needs appropriate server CORS and content security policy configuration. Docker excludes local environment files from builds and uses the defaults.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| VITE_API_URL | /api | API base including the API prefix |
+| VITE_WS_URL | /ws | Relative socket path or full WebSocket URL |
+| VITE_MATCH_ID | demo | Match used for both HTTP and socket requests. The server currently supports demo. |
+| VITE_RECONNECT_MS | 1250 | Delay between connection attempts |
+| VITE_VOICE_LANGUAGE | en-IN | Speech recognition locale |
+| DEV_PORT | 5173 | Vite development server port |
+| DEV_PROXY_TARGET | http://127.0.0.1:3000 | HTTP and WebSocket proxy target |
+
+### Backend and Python agent
+
+The API and worker use backend/.env only, with process variables taking precedence. When changing the local backend port also update DEV_PROXY_TARGET in frontend/.env. The Python service takes environment variables directly. Its example file is a reference, not automatically loaded. Keep the Grok key out of the frontend and Node environment.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -51,7 +72,7 @@ Copy backend/.env.example to backend/.env for Node overrides. The Python service
 | HOST / PORT | 127.0.0.1 / 3000 | Express listener |
 | XAI_API_KEY | absent | Python only. Missing key enables factual fallback behavior. |
 | GROK_MODEL | grok-4.6 | Python only. Choose a model available to the account. |
-| NO_AI | unset | Set to 1 on Node processes for explicit fallback mode |
+| NO_AI | 0 | Set to 1 on Node processes for explicit fallback mode |
 | TEST_INTERVAL | 2500 | Delivery interval in ms, override only for isolated tests |
 
 ### Existing installations

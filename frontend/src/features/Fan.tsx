@@ -1,3 +1,4 @@
+import { config } from "../config/env";
 import { useState, useEffect, useRef } from "react";
 import type { Message, Session } from "../types";
 import { api } from "../services/api";
@@ -95,7 +96,7 @@ export function Chat({
           : "Start the conversation."}
       </div>
       <div id="cheers">
-        {["👏","🔥","🇮🇳","🇦🇺","🙌","❤️"].map((x) => (
+        {["👏", "🔥", "🇮🇳", "🇦🇺", "🙌", "❤️"].map((x) => (
           <button
             key={x}
             disabled={pending || text.length + x.length > 280}
@@ -184,7 +185,7 @@ export function Ask() {
             aria-label="Voice input"
             onClick={() => {
               const r = new Speech();
-              r.lang = "en-IN";
+              r.lang = config.voiceLanguage;
               r.onresult = (e) => void ask(e.results[0][0].transcript);
               r.onerror = () => show("Voice input unavailable.");
               show("Listening…");

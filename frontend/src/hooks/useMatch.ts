@@ -1,3 +1,4 @@
+import { config, socketUrl } from "../config/env";
 import { useEffect, useState, useRef, useCallback } from "react";
 import type { Match, Ball, Message, Rank, Recap } from "../types";
 import { api, saved } from "../services/api";
@@ -60,7 +61,7 @@ export function useMatch() {
     const retry = () => {
       if (!disposed) {
         setOnline(false);
-        timer = window.setTimeout(connect, 1250);
+        timer = window.setTimeout(connect, config.reconnectMs);
       }
     };
     async function connect() {
@@ -77,11 +78,7 @@ export function useMatch() {
           before !== undefined && before <= snapshot.seq
             ? before
             : snapshot.seq;
-        const ws = new WebSocket(
-          location.origin.replace(/^http/, "ws") +
-            "/ws?matchId=demo&since=" +
-            cursor,
-        );
+        const ws = new WebSocket(socketUrl(cursor));
         socket = ws;
         ws.onclose = retry;
         ws.onopen = () => {

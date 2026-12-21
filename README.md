@@ -52,6 +52,6 @@ Prefer native development? See [installation, local services and migration](docs
 
 The [verification workflow](.github/workflows/verify.yml) describes the CI checks. The Compose stack is for local use. Production requires protected databases, secrets, ingress, observability and load testing.
 
-## Backend configuration
+## Environment files
 
-For native development, copy [backend/.env.example](backend/.env.example) to <code>backend/.env</code>. The local file is ignored by Git. Process environment variables take precedence, followed by the backend file and then the legacy root file. Keep the Grok key in the Python agent environment. Both Node workspaces share the [root lockfile](package-lock.json).
+For native development, copy [frontend/.env.example](frontend/.env.example) to <code>frontend/.env</code> and [backend/.env.example](backend/.env.example) to <code>backend/.env</code>. Git ignores both local files. Restart Vite or rebuild the frontend after changing browser settings. Restart the API and worker after changing backend settings. Process variables override file values. Keep the Grok key in the Python agent environment. Both Node workspaces share the [root lockfile](package-lock.json).

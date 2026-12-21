@@ -1,7 +1,7 @@
 import { overs, rate, type Game, type Ball } from "../utils/cricket.js";
 import { config } from "../config/env.js";
 async function choose(prompt: string, options: string[], timeout = 5000) {
-  if (process.env.NO_AI) return;
+  if (config.noAI) return;
   try {
     const response = await fetch(config.agent + "/choose", {
       method: "POST",

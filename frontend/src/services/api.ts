@@ -1,3 +1,4 @@
+import { config } from "../config/env";
 import type { Session } from "../types";
 export function saved<T>(key: string): T | null {
   try {
@@ -12,7 +13,11 @@ export async function api<T = unknown>(
 ): Promise<T> {
   const token = saved<Session>("auth")?.token;
   const response = await fetch(
-    "/api/" + (path.startsWith("auth/") ? path : "matches/demo/" + path),
+    config.api +
+      "/" +
+      (path.startsWith("auth/")
+        ? path
+        : "matches/" + encodeURIComponent(config.matchId) + "/" + path),
     {
       method: body ? "POST" : "GET",
       headers: {
