@@ -60,7 +60,7 @@ The model cannot directly write the scoreboard or a numeric answer. [The groundi
 | Recap | Choose one headline from up to six recent innings endings, wickets or boundaries, falling back to the last delivery when needed. | The server totals the full requested interval and uses the latest candidate. `ai=false` indicates no model selection. |
 | Moderation | Classify text after a rule-based abuse check and before storage. | Only rules apply when the model times out or is unavailable. Review this behavior before public use. |
 
-The supported questions cover score, top scorer, current rate, target, batting pair, wickets, sixes and last ball. This is a limited intent system. A model can still choose the wrong intent or misclassify chat. The rolling chat limit counts valid submissions even when moderation rejects them.
+Player queries such as “Mitchell Marsh run”, “How many runs did Marsh score?” and “Gill strike rate” use the current match batting card directly. Ambiguous names prompt clarification. Other supported questions cover score, top scorer, current rate, target, batting pair, wickets, sixes and last ball. This is a limited intent system. A model can still choose the wrong intent or misclassify chat. The rolling chat limit counts valid submissions even when moderation rejects them.
 
 ## What breaks first at 100,000 fans?
 

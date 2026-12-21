@@ -1,3 +1,4 @@
+import { playerAnswer } from "./player-answer.js";
 import { overs, rate, type Game, type Ball } from "../utils/cricket.js";
 import { config } from "../config/env.js";
 async function choose(prompt: string, options: string[], timeout = 5000) {
@@ -118,6 +119,8 @@ export async function blocked(text: string) {
   );
 }
 export async function ask(s: Game, q: string, balls: Ball[]) {
+  const player = playerAnswer(s, q.trim());
+  if (player) return player;
   const refusal =
     "I can only answer questions about recorded play in this demo match.";
   const t = s.sides[s.innings - 1],
