@@ -10,15 +10,25 @@ const scoreQuestions = [
   /^how (?:much|many) (?:did|has) player (?:scored?|made|make)$/,
 ];
 
+const statusQuestions = [
+  /^(?:(?:is|was) )?player (?:(?:is|was) )?(?:out|not out|dismissed|gone|in|still in|batting|still batting|at the crease)(?: or not| or out| or not out)?$/,
+  /^(?:did player get|has player (?:got|gotten|been)) (?:out|dismissed)$/,
+  /^player (?:batting )?status$/,
+];
+
 export function playerAnswer(game: Game, question: string): string | undefined {
   const query = question
     .toLowerCase()
     .replace(/^what['’]s /, "what is ")
     .replace(/['’]s\b/g, "")
     .replace(/[?!.]+$/g, "")
+    .replace(/[,–-]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/ (?:so far|today|right now|in this match|in this innings)$/, "");
+    .replace(
+      / (?:so far|today|now|right now|in this match|in this innings)$/,
+      "",
+    );
   const roster = game.sides.flatMap((side, index) =>
     side.bat.map((batter, position) => ({ side, index, position, batter })),
   );
@@ -34,6 +44,7 @@ export function playerAnswer(game: Game, question: string): string | undefined {
           query.slice(0, at) + "player" + query.slice(at + alias.length);
         if (
           scoreQuestions.some((re) => re.test(intent)) ||
+          statusQuestions.some((re) => re.test(intent)) ||
           /^player (?:strike rate|sr|fours|sixes|balls faced)$/.test(intent)
         )
           return [{ ...entry, intent }];
@@ -49,7 +60,14 @@ export function playerAnswer(game: Game, question: string): string | undefined {
       );
     const { side, index, position, batter: b, intent } = found[0];
     const active = game.innings === index + 1 && !game.done;
+    const status = statusQuestions.some((re) => re.test(intent));
     if (!b.b) {
+      if (
+        status &&
+        active &&
+        (side.strike === position || side.other === position)
+      )
+        return b.name + " is not out and hasn’t faced a legal delivery yet.";
       if (active && (side.strike === position || side.other === position))
         return b.name + " is on 0 and hasn’t faced a legal delivery yet.";
       return (
@@ -65,6 +83,15 @@ export function playerAnswer(game: Game, question: string): string | undefined {
       " off " +
       b.b +
       (b.b === 1 ? " ball" : " balls");
+    if (status) {
+      if (b.out) return b.name + " is out. He scored " + score + ".";
+      return (
+        b.name +
+        (active ? " is not out on " : " finished not out on ") +
+        score +
+        "."
+      );
+    }
     if (intent === "player strike rate" || intent === "player sr")
       return (
         b.name +

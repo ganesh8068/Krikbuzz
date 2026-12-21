@@ -47,3 +47,33 @@ test("Ask clarifies ambiguous names and refuses unrelated statistics", async () 
   ])
     assert.match(await ask(s, q, []), /only answer/);
 });
+
+test("Jaiswal dismissal questions distinguish batting, dismissed and yet to bat", async () => {
+  const game = fresh();
+  const q = "Yashasvi Jaiswal out or not?";
+  assert.match(await ask(game, q, []), /has yet to bat/);
+  game.innings = 2;
+  game.sides[0].runs = 180;
+  assert.match(await ask(game, q, []), /not out and hasn’t faced/);
+  deliver(game, 1, 4);
+  for (const question of [
+    q,
+    "Is Jaiswal out?",
+    "Yashasvi not-out?",
+    "Is Jaiswal still batting?",
+    "Did Jaiswal get out?",
+    "Jaiswal is out or not?",
+  ]) {
+    assert.match(
+      await ask(game, question, []),
+      /is not out on 4 runs off 1 ball/,
+      question,
+    );
+  }
+  const ended = structuredClone(game);
+  ended.done = true;
+  assert.match(await ask(ended, q, []), /finished not out/);
+  deliver(game, 2, "W");
+  assert.match(await ask(game, q, []), /is out. He scored 4 runs off 2 balls/);
+  assert.match(await ask(game, "Will Jaiswal get out?", []), /only answer/);
+});
