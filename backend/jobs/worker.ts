@@ -1,7 +1,7 @@
 import { Worker } from "bullmq";
-import { balls, connect } from "../infra/db.js";
-import { connection, queueName, publish } from "../infra/events.js";
-import { commentary, highlights } from "../modules/ai/grounding.js";
+import { balls, connect } from "../models/index.js";
+import { connection, queueName, publish } from "../config/redis.js";
+import { commentary, highlights } from "../services/ai.service.js";
 await connect();
 const worker = new Worker<{ seq: number }>(
   queueName,

@@ -22,4 +22,4 @@ COPY package.json .
 COPY --from=production /app/frontend/dist frontend/dist
 USER node
 EXPOSE 3000
-CMD ["node","backend/dist/server.js"]
+CMD ["node","backend/dist/index.js"]

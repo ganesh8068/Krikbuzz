@@ -41,7 +41,7 @@ Open http://127.0.0.1:3000. For React hot reload, replace npm start with `npm ru
 
 ### Configuration
 
-Copy .env.example to .env for Node overrides. The Python service takes environment variables directly. Its example file is a reference, not automatically loaded. Keep the Grok key out of the frontend and Node environment.
+Copy backend/.env.example to backend/.env for Node overrides. The Python service takes environment variables directly. Its example file is a reference, not automatically loaded. Keep the Grok key out of the frontend and Node environment.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Copy .env.example to .env for Node overrides. The Python service takes environme
 
 For a one-time import, stop the old app, preserve the original SQLite file and build the new backend. Point MONGODB_URI to an empty database. Before starting the new API run `node backend/scripts/import-sqlite.mjs /absolute/path/live.sqlite` from the repository root. The script reads the source without modifying it and imports users, active sessions, scores, balls, chat and predictions in a transaction. It refuses populated targets. Rolling rate limits reset. Keep the backup until you verify the new state.
 
-Promote an existing account with `npm run admin -w backend -- fan@example.com` from a trusted native shell. For Compose use `docker compose exec web node backend/dist/modules/auth/admin.js fan@example.com`. Sign-up always grants the fan role.
+Promote an existing account with `npm run admin -w backend -- fan@example.com` from a trusted native shell. For Compose use `docker compose exec web node backend/dist/scripts/admin.js fan@example.com`. Sign-up always grants the fan role.
 
 ## Hosted deployment
 

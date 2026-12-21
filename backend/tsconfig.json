@@ -4,9 +4,10 @@
     "module": "NodeNext",
     "strict": true,
     "outDir": "dist",
-    "rootDir": "src",
+    "rootDir": ".",
     "skipLibCheck": true,
     "esModuleInterop": true
   },
-  "include": ["src"]
+  "include": ["**/*.ts"],
+  "exclude": ["dist", "node_modules"]
 }

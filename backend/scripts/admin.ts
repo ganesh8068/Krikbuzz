@@ -1,4 +1,4 @@
-import { users, client } from "../../infra/db.js";
+import { users, client } from "../models/index.js";
 const email = process.argv[2]?.toLowerCase();
 if (!email) throw Error("Provide a registered email");
 try {

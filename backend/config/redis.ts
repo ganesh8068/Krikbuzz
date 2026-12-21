@@ -1,6 +1,6 @@
 import { Redis } from "ioredis";
-import { config } from "../config/env.js";
-import { namespace } from "./db.js";
+import { config } from "./env.js";
+import { namespace } from "./database.js";
 import { Queue } from "bullmq";
 import { randomUUID } from "node:crypto";
 export const redis = new Redis(config.redis, { maxRetriesPerRequest: 1 });

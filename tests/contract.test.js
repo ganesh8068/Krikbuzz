@@ -10,7 +10,7 @@ import {
   fresh,
   bucket,
   points,
-} from "../backend/src/modules/matches/cricket.ts";
+} from "../backend/utils/cricket.ts";
 const delay = (n) => new Promise((r) => setTimeout(r, n));
 test("extras, strike, over boundaries, wicket and buckets", () => {
   const s = fresh();
@@ -34,7 +34,7 @@ test(
   async (t) => {
     const proc = spawn(
       process.execPath,
-      ["--import", "tsx", import.meta.dirname + "/../backend/src/server.ts"],
+      ["--import", "tsx", import.meta.dirname + "/../backend/index.ts"],
       {
         env: {
           ...process.env,

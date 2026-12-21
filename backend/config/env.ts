@@ -1,7 +1,12 @@
 import dotenv from "dotenv";
-import { fileURLToPath } from "node:url";
-export const root = fileURLToPath(new URL("../../../", import.meta.url));
-dotenv.config({ path: root + ".env", quiet: true });
+import { basename, dirname, resolve } from "node:path";
+const base = resolve(import.meta.dirname, "..");
+export const backendRoot = basename(base) === "dist" ? dirname(base) : base;
+export const root = dirname(backendRoot);
+dotenv.config({
+  path: [resolve(backendRoot, ".env"), resolve(root, ".env")],
+  quiet: true,
+});
 const e = process.env;
 export const config = {
   port: Number(e.PORT ?? 3000),

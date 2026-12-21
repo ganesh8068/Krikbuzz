@@ -2,8 +2,8 @@ import {
   blocked,
   commentary,
   ask,
-} from "../backend/src/modules/ai/grounding.ts";
-import { fresh, deliver } from "../backend/src/modules/matches/cricket.ts";
+} from "../backend/services/ai.service.ts";
+import { fresh, deliver } from "../backend/utils/cricket.ts";
 import assert from "node:assert/strict";
 const s = fresh(),
   b = deliver(s, 1, 4);

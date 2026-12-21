@@ -1,0 +1,16 @@
+import { Router } from "express";
+import * as match from "../controllers/match.controller.js";
+import { requireFan, requireAdmin } from "../middlewares/auth.js";
+export const matches = Router();
+const demo = Router();
+matches.get("/", match.list);
+matches.use("/demo", demo);
+demo.get("/state", match.state);
+demo.get("/balls", match.history);
+demo.get("/leaderboard", match.leaderboard);
+demo.get("/chat", match.messages);
+demo.post(["/ask", "/recap"], match.insights);
+demo.post("/simulate", requireFan, requireAdmin, match.simulate);
+demo.post("/predictions", requireFan, match.predictOver);
+demo.post("/chat", requireFan, match.postChat);
+demo.post("/reactions", requireFan, match.react);

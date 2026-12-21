@@ -8,7 +8,7 @@ import {
   picks,
   balls,
   games,
-} from "../dist/infra/db.js";
+} from "../dist/models/index.js";
 const source = new DatabaseSync(process.argv[2] || "live.sqlite", {
   readOnly: true,
 });

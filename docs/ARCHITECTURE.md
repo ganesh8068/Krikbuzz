@@ -12,7 +12,7 @@ React + TypeScript ─── HTTP / ws ─── Express + TypeScript ─── 
                                     BullMQ queue ── worker ────┘
 ```
 
-[Express](../backend/src/server.ts) serves the Vite build and API. Each Node process checks the simulation deadline about every 80 ms. Concurrent writers update the same game document in a MongoDB transaction. Write conflicts retry, rechecking the deadline. A committed tick stores its delivery, score and any completed prediction results together. The simulator schedules a ball every 2.5 seconds while running. No deliveries are generated while all servers are stopped.
+[Express](../backend/index.ts) serves the Vite build and API. Each Node process checks the simulation deadline about every 80 ms. Concurrent writers update the same game document in a MongoDB transaction. Write conflicts retry, rechecking the deadline. A committed tick stores its delivery, score and any completed prediction results together. The simulator schedules a ball every 2.5 seconds while running. No deliveries are generated while all servers are stopped.
 
 ### Persistence
 
@@ -50,7 +50,7 @@ The UI suggests the next over. The API accepts any unstarted over in the current
 
 ## How does AI avoid inventing stats?
 
-The model cannot directly write the scoreboard or a numeric answer. [The grounding module](../backend/src/modules/ai/grounding.ts) constrains choices and fills values from recorded events.
+The model cannot directly write the scoreboard or a numeric answer. [The grounding module](../backend/services/ai.service.ts) constrains choices and fills values from recorded events.
 
 | Task | Model role | Fallback |
 | --- | --- | --- |

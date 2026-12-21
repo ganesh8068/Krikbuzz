@@ -36,12 +36,22 @@ Prefer native development? See [installation, local services and migration](docs
 | Location | Responsibility |
 | --- | --- |
 | [frontend](frontend/) | React 19, TypeScript and Vite. Components, match features, hooks, API client and PWA assets |
-| [backend/src/modules](backend/src/modules/) | Express 5 routers, account roles, scoring, prediction transactions and grounded AI answers |
-| [backend/src/infra](backend/src/infra/) | MongoDB collections and indexes, Redis events, rate limits and BullMQ queue |
-| [backend/src/realtime](backend/src/realtime/) | WebSocket fan-out and sequence replay with `ws` |
-| [backend/src/jobs](backend/src/jobs/) | Independent commentary and summary worker |
+| [backend/index.ts](backend/index.ts) and [socket.ts](backend/socket.ts) | Express entry point, WebSocket server, replay and live events |
+| [config](backend/config/) | Environment variables, MongoDB, Redis and BullMQ |
+| [routes](backend/routes/) | HTTP endpoints and middleware bindings |
+| [controllers](backend/controllers/) | Request validation, service calls and JSON responses |
+| [middlewares](backend/middlewares/) | Session lookup, fan and admin permissions, error responses |
+| [models](backend/models/) | MongoDB user, session, game, delivery, prediction and chat collections and indexes |
+| [services](backend/services/) | Match transactions, simulator and grounded AI decisions |
+| [utils](backend/utils/) | Cricket scoring rules and shared checks |
+| [jobs](backend/jobs/) | Independent commentary and summary worker |
+| [public](backend/public/) | Server-owned static files. React assets stay in the frontend workspace. |
 | [agent](agent/) | Python FastAPI service, constrained Grok Responses API calls and mocked tests |
 | [tests](tests/) | Contract tests, load checks and Redis verification |
 | [compose.yaml](compose.yaml) | Local service topology and persistent volumes |
 
 The [verification workflow](.github/workflows/verify.yml) describes the CI checks. The Compose stack is for local use. Production requires protected databases, secrets, ingress, observability and load testing.
+
+## Backend configuration
+
+For native development, copy [backend/.env.example](backend/.env.example) to <code>backend/.env</code>. The local file is ignored by Git. Process environment variables take precedence, followed by the backend file and then the legacy root file. Keep the Grok key in the Python agent environment. Both Node workspaces share the [root lockfile](package-lock.json).

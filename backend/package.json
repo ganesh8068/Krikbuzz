@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch index.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/index.js",
     "worker": "node dist/jobs/worker.js",
-    "admin": "tsx src/modules/auth/admin.ts"
+    "admin": "tsx scripts/admin.ts"
   },
   "dependencies": {
     "express": "^5",

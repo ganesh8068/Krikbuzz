@@ -1,7 +1,7 @@
 import { WebSocketServer, WebSocket } from "ws";
 import type { Server } from "node:http";
-import { redis, channel } from "../infra/events.js";
-import { current, replay } from "../infra/db.js";
+import { redis, channel } from "./config/redis.js";
+import { current, replay } from "./models/index.js";
 export async function attach(server: Server) {
   const hub = new WebSocketServer({ noServer: true, maxPayload: 2048 });
   const sockets = new Map<

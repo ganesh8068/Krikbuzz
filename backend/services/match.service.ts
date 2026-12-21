@@ -1,6 +1,6 @@
-import { client, games, balls, picks, current, board } from "../../infra/db.js";
-import { queue, publish } from "../../infra/events.js";
-import { config } from "../../config/env.js";
+import { client, games, balls, picks, current, board } from "../models/index.js";
+import { queue, publish } from "../config/redis.js";
+import { config } from "../config/env.js";
 import {
   deliver,
   fresh,
@@ -10,8 +10,8 @@ import {
   points,
   type Game,
   type Ball,
-} from "./cricket.js";
-import { fallback } from "../ai/grounding.js";
+} from "../utils/cricket.js";
+import { fallback } from "./ai.service.js";
 function delivery(s: Game, seq: number) {
   const b: Ball = { ...deliver(s, seq), commentary: "" };
   b.commentary = fallback(b);

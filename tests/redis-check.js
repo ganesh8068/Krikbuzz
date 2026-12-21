@@ -8,7 +8,7 @@ try {
   for (const port of [3021, 3022]) {
     let p = spawn(
       process.execPath,
-      ["--import", "tsx", import.meta.dirname + "/../backend/src/server.ts"],
+      ["--import", "tsx", import.meta.dirname + "/../backend/index.ts"],
       {
         env: {
           ...process.env,

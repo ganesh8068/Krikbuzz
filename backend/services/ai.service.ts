@@ -1,5 +1,5 @@
-import { overs, rate, type Game, type Ball } from "../matches/cricket.js";
-import { config } from "../../config/env.js";
+import { overs, rate, type Game, type Ball } from "../utils/cricket.js";
+import { config } from "../config/env.js";
 async function choose(prompt: string, options: string[], timeout = 5000) {
   if (process.env.NO_AI) return;
   try {
