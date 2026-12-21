@@ -883,3 +883,32 @@ dialog::backdrop {
     padding: 11px 14px;
   }
 }
+.over-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 25px 0;
+  padding: 0 12px;
+  background: #f4f6fa;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.over-pages button {
+  min-height: 42px;
+  min-width: 74px;
+  justify-content: flex-start;
+}
+#newer { justify-content: flex-end; }
+.over-pages button:disabled { color: #8894a7; }
+#latest {
+  color: #c51b34;
+  background: #fff0f2;
+  padding: 7px 9px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+@media(max-width:800px){
+  .over-pages { margin: 6px 14px 0; font-size: 12px; }
+  #latest { font-size: 11px; padding: 6px; }
+  #feed .heading {flex-wrap: wrap;gap: 6px;}
+}

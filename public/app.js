@@ -95,11 +95,32 @@ function render() {
     .join("");
   options();
 }
+// Keep a historical over selected even as new overs arrive.
+let selectedOver = null;
+const overKey = b => [b.round, b.innings, b.over].join("/");
 function feed() {
+  if (!game?.balls.length) return;
+  const pages = [...new Set(game.balls.map(overKey))];
+  const last = pages.length - 1;
+  if (!pages.includes(selectedOver)) selectedOver = null;
+  const index = selectedOver === null ? last : pages.indexOf(selectedOver);
+  const deliveries = game.balls.filter(b => overKey(b) === pages[index]);
+  const { innings, over } = deliveries[0];
+  $("#over-label").textContent = (innings === 1 ? "AUS" : "IND") + " · Over " + over;
+  $("#latest").hidden = index === last;
+  $("#older").disabled = index === 0;
+  $("#newer").disabled = index === last;
+  function show(i) {
+    selectedOver = i === last ? null : pages[i];
+    feed();
+  }
+  $("#older").onclick = () => show(index - 1);
+  $("#newer").onclick = () => show(index + 1);
+  $("#latest").onclick = () => show(last);
+
   const f = $("#filter").selectedIndex;
   $("#balls").innerHTML =
-    game.balls
-      .slice()
+    deliveries
       .reverse()
       .filter((b) => !f || (f === 1 ? b.kind === 4 || b.kind === 6 : b.wicket))
       .map(

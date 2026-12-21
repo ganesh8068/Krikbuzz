@@ -50,12 +50,17 @@
           </div>
           <div id="feed">
             <div class="heading">
-              <h2>Ball by ball</h2>
+              <h2>Ball by ball <button id="latest" hidden>Back to live</button></h2>
               <select aria-label="Filter deliveries" id="filter">
                 <option>All balls</option>
                 <option>Boundaries</option>
                 <option>Wickets</option>
               </select>
+            </div>
+            <div class="over-pages" role="group" aria-label="Commentary by over">
+              <button id="older" disabled aria-label="Previous over">‹ Previous</button>
+              <strong id="over-label" aria-live="polite"></strong>
+              <button id="newer" disabled aria-label="Next over">Next ›</button>
             </div>
             <div id="balls">Waiting for play…</div>
           </div>
