@@ -1,4 +1,4 @@
-const cache = "krikbuzz-v2";
+const cache = "krikbuzz-v3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches

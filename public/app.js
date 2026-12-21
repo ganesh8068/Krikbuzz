@@ -51,7 +51,12 @@ function side(t, i) {
   return `<div class="side"><div class="team"><span class="flag">${i ? "🇮🇳" : "🇦🇺"}</span>${t.team}${!game.done && game.innings === i + 1 ? '<span class="bat" title="Batting"></span>' : ""}</div>
  ${waiting ? '<div class="wait">Yet to bat</div>' : '<div class="total">' + t.runs + "/" + t.wickets + " <span>(" + overs(t.legal) + ")</span></div>"}</div>`;
 }
+function ballButton(b) {
+  return `<button class="chip k${b.kind}" data-ball="${b.seq}" aria-label="Inspect ${b.over - 1}.${b.ball}, ${b.kind}">${b.kind}</button>`;
+}
 function render() {
+  const focus = document.activeElement?.dataset.ball;
+  const focusParent = document.activeElement?.closest("#strip, #balls");
   if (!game) return;
   const [aus, ind] = game.sides,
     t = game.sides[game.innings - 1],
@@ -83,9 +88,17 @@ function render() {
     '<div class="recent">' +
     (t.current?.length ? "This over" : "Last over") +
     " " +
-    (t.last || []).map(chip).join("") +
+    game.balls
+      .slice(-(t.last?.length || 1))
+      .map(ballButton)
+      .join("") +
     "</div>";
   feed();
+  if (focus && focusParent)
+    focusParent
+      .querySelector('[data-ball="' + focus + '"]')
+      ?.focus({ preventScroll: true });
+  if ($("#delivery").open) updateDetailNav();
   $("#card").innerHTML = game.sides
     .map(
       (t, i) =>
@@ -97,16 +110,17 @@ function render() {
 }
 // Keep a historical over selected even as new overs arrive.
 let selectedOver = null;
-const overKey = b => [b.round, b.innings, b.over].join("/");
+const overKey = (b) => [b.round, b.innings, b.over].join("/");
 function feed() {
   if (!game?.balls.length) return;
   const pages = [...new Set(game.balls.map(overKey))];
   const last = pages.length - 1;
   if (!pages.includes(selectedOver)) selectedOver = null;
   const index = selectedOver === null ? last : pages.indexOf(selectedOver);
-  const deliveries = game.balls.filter(b => overKey(b) === pages[index]);
+  const deliveries = game.balls.filter((b) => overKey(b) === pages[index]);
   const { innings, over } = deliveries[0];
-  $("#over-label").textContent = (innings === 1 ? "AUS" : "IND") + " · Over " + over;
+  $("#over-label").textContent =
+    (innings === 1 ? "AUS" : "IND") + " · Over " + over;
   $("#latest").hidden = index === last;
   $("#older").disabled = index === 0;
   $("#newer").disabled = index === last;
@@ -118,6 +132,7 @@ function feed() {
   $("#newer").onclick = () => show(index + 1);
   $("#latest").onclick = () => show(last);
 
+  drawChart(pages, index, deliveries, show);
   const f = $("#filter").selectedIndex;
   $("#balls").innerHTML =
     deliveries
@@ -140,11 +155,122 @@ function feed() {
                 b.wickets +
                 "</b></div>"
               : "") +
-          `<article><time>${b.over - 1}.${b.ball}</time>${chip(b.kind)}<div><b>${b.bowler.split(" ").at(-1)} to ${b.batter.split(" ").at(-1)}</b><p id="c${b.seq}">${esc(b.commentary)}</p></div></article>`,
+          `<article><button class="inspect" data-ball="${b.seq}" aria-label="View ball ${b.over - 1}.${b.ball} details"></button><time>${b.over - 1}.${b.ball}</time>${chip(b.kind)}<div><b>${b.bowler.split(" ").at(-1)} to ${b.batter.split(" ").at(-1)}</b><p id="c${b.seq}">${esc(b.commentary)}</p></div></article>`,
       )
       .join("") || '<p class="empty">No matching deliveries yet.</p>';
 }
 $("#filter").onchange = feed;
+
+function drawChart(pages, index, deliveries, show) {
+  const active = deliveries.at(-1);
+  const overs = new Map();
+  for (const b of game.balls)
+    if (b.innings === active.innings) overs.set(b.over, b);
+  const jump = $("#jump");
+  if (jump.dataset.tail !== pages.at(-1)) {
+    jump.dataset.tail = pages.at(-1);
+    jump.innerHTML = pages
+      .map((key, i) => {
+        const [, innings, no] = key.split("/");
+        return `<option value="${i}">${innings === "1" ? "AUS" : "IND"} · ${no}</option>`;
+      })
+      .join("");
+  }
+  jump.value = String(index);
+  jump.onchange = () => show(Number(jump.value));
+  const wickets = deliveries.filter((b) => b.wicket).length;
+  $("#over-info").textContent =
+    active.overRuns +
+    (active.overRuns === 1 ? " run" : " runs") +
+    " · " +
+    wickets +
+    " wkts";
+  const chart = $("#run-chart");
+  const count = window.matchMedia("(max-width: 600px)").matches ? 10 : 20;
+  const start = Math.max(1, Math.min(active.over - 5, 21 - count));
+  const max = Math.max(12, ...Array.from(overs.values(), (b) => b.overRuns));
+  if (chart.childElementCount !== count)
+    chart.innerHTML = "<button><span></span><small></small></button>".repeat(
+      count,
+    );
+  Array.from(chart.children).forEach((bar, i) => {
+    const n = start + i,
+      ball = overs.get(n);
+    const runs = ball?.overRuns;
+    bar.disabled = !ball;
+    bar.title =
+      "Over " + n + (ball ? " · " + runs + " runs" : " · Yet to play");
+    bar.setAttribute("aria-label", bar.title);
+    bar.setAttribute("aria-pressed", String(n === active.over));
+    bar.firstChild.style.height = ball
+      ? Math.max(3, Math.round((38 * runs) / max)) + "px"
+      : "3px";
+    bar.lastChild.textContent = n;
+    bar.onclick = () => show(pages.indexOf(overKey(ball)));
+  });
+}
+window.matchMedia("(max-width: 600px)").addEventListener("change", feed);
+
+function celebrate(b) {
+  const vs = $(".vs");
+  vs.textContent = b.wicket
+    ? "OUT"
+    : b.kind === 6
+      ? "SIX"
+      : b.kind === 4
+        ? "FOUR"
+        : b.legal
+          ? "+" + b.runs
+          : b.kind;
+  vs.classList.add("result", "k" + b.kind);
+  setTimeout(() => {
+    vs.textContent = "VS";
+    vs.className = "vs";
+  }, 1450);
+}
+
+let detailSeq;
+function updateDetailNav() {
+  const i = game.balls.findIndex((b) => b.seq === detailSeq);
+  $("#prev-ball").disabled = i <= 0;
+  $("#next-ball").disabled = i < 0 || i === game.balls.length - 1;
+}
+function inspect(seq) {
+  const b = game.balls.find((x) => x.seq === seq);
+  if (!b) return;
+  detailSeq = seq;
+  $("#detail-title").textContent =
+    (b.innings === 1 ? "Australia" : "India") +
+    " · Ball " +
+    (b.over - 1) +
+    "." +
+    b.ball;
+  $("#detail-body").innerHTML =
+    `<div class="duel">${chip(b.kind)}<b>${b.bowler} to ${b.batter}</b></div>
+    <p id="detail-line">${esc(b.commentary)}</p>
+    <div class="stats"><div>Score<b>${b.score}/${b.wickets}</b></div><div>Over runs<b>${b.overRuns}</b></div><div>Run rate<b>${b.runRate}</b></div></div>`;
+  updateDetailNav();
+  if (!$("#delivery").open) $("#delivery").showModal();
+}
+for (const id of ["#strip", "#balls"])
+  $(id).onclick = (e) => {
+    const button = e.target.closest("[data-ball]");
+    if (button) inspect(Number(button.dataset.ball));
+  };
+$("#dismiss").onclick = () => $("#delivery").close();
+$("#prev-ball").onclick = () => inspect(detailSeq - 1);
+$("#next-ball").onclick = () => inspect(detailSeq + 1);
+$("#delivery").onkeydown = (e) => {
+  if (e.key === "ArrowLeft") $("#prev-ball").click();
+  if (e.key === "ArrowRight") $("#next-ball").click();
+};
+$("#cheers").onclick = (e) => {
+  if (e.target.tagName !== "BUTTON") return;
+  const input = $("#say input");
+  if (input.value.length + e.target.textContent.length <= input.maxLength)
+    input.value += e.target.textContent;
+  input.focus();
+};
 function options() {
   const n = game.next;
   const key = JSON.stringify([n, game.pick, online]);
@@ -268,6 +394,7 @@ async function connect() {
             };
             localStorage.match = JSON.stringify(game);
             render();
+            celebrate(b);
           } else sync().catch(() => ws.close());
         }
       } else if (b.type === "summary") {
@@ -281,6 +408,7 @@ async function connect() {
         if (item) item.commentary = b.commentary;
         const p = $("#c" + b.seq);
         if (p) p.textContent = b.commentary;
+        if (detailSeq === b.seq) $("#detail-line").textContent = b.commentary;
       } else if (b.type === "leaderboard") leaders(b.leaderboard);
       else if (b.type === "chat" && !chat.some((x) => x.id === b.id)) {
         chat.push(b);
