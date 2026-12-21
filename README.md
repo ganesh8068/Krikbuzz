@@ -38,14 +38,16 @@ Open [the match centre](http://127.0.0.1:3000/). The first launch creates `live.
 
 ## Project map
 
+The [frontend](frontend/) contains the browser UI and assets. The [backend](backend/) serves those files alongside the API and WebSocket hub. [Tests](tests/) live separately. Run npm commands from the repository root. Both folders share one installation and one server, so no frontend build or second port is needed.
+
 | File | Responsibility |
 | --- | --- |
-| [server.js](server.js) | HTTP, WebSockets, SQLite schema, sessions, simulation clock and optional Redis |
-| [cricket.js](cricket.js) | Delivery rules, innings transitions and prediction scoring |
-| [ai.js](ai.js) | Ollama prompts, factual constraints, moderation and fallbacks |
-| [public/app.js](public/app.js) | Browser state, live updates, reconnect, navigation and interactions |
-| [public/index.html](public/index.html) and [styles](public/style.css) | Responsive match centre |
-| [public/sw.js](public/sw.js) | Offline asset cache |
-| [admin.js](admin.js) | Local role promotion |
+| [server.js](backend/server.js) | HTTP, WebSockets, SQLite schema, sessions, simulation clock and optional Redis |
+| [cricket.js](backend/cricket.js) | Delivery rules, innings transitions and prediction scoring |
+| [ai.js](backend/ai.js) | Ollama prompts, factual constraints, moderation and fallbacks |
+| [frontend/app.js](frontend/app.js) | Browser state, live updates, reconnect, navigation and interactions |
+| [frontend/index.html](frontend/index.html) and [styles](frontend/style.css) | Responsive match centre |
+| [frontend/sw.js](frontend/sw.js) | Offline asset cache |
+| [admin.js](backend/admin.js) | Local role promotion |
 
 Run `npm test` for the isolated suite. The current deployment target is one always-on process with local persistent storage. The included Redis test uses two processes on the same machine.

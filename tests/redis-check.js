@@ -9,7 +9,7 @@ const jobs = [],
   DB = dir + "/demo.sqlite";
 try {
   for (const port of [3021, 3022]) {
-    let p = spawn(process.execPath, ["server.js"], {
+    let p = spawn(process.execPath, [import.meta.dirname + "/../backend/server.js"], {
       env: {
         ...process.env,
         DB,

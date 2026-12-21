@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import WebSocket from "ws";
-import { deliver, fresh, bucket, points } from "./cricket.js";
+import { deliver, fresh, bucket, points } from "../backend/cricket.js";
 const delay = (n) => new Promise((r) => setTimeout(r, n));
 test("extras, strike, over boundaries, wicket and buckets", () => {
   const s = fresh();
@@ -30,7 +30,7 @@ test(
   async (t) => {
     const dir = mkdtempSync(tmpdir() + "/krik-"),
       DB = dir + "/test.sqlite";
-    const proc = spawn(process.execPath, ["server.js"], {
+    const proc = spawn(process.execPath, [import.meta.dirname + "/../backend/server.js"], {
       env: {
         ...process.env,
         PORT: "0",

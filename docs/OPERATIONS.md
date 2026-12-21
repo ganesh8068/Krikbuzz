@@ -24,7 +24,7 @@ Set variables before process launch. For example, `DB="$PWD/demo.sqlite" NO_AI=1
 Register the intended account in the app. From a trusted shell on the same host, promote that registered email with the same DB path used by the server.
 
 ```sh
-DB="$PWD/live.sqlite" node admin.js fan@example.com
+DB="$PWD/live.sqlite" node backend/admin.js fan@example.com
 ```
 
 No public route grants roles. An admin can advance play with POST /api/matches/demo/simulate. Avoid doing this during latency measurements. Log out revokes the current session when connected. An offline logout leaves the server token valid until expiry or revocation.
@@ -50,7 +50,7 @@ Open both local ports. Sign in on one, send a chat and watch the second. Both sh
 
 This is a setup guide. No public deployment or hosted capacity measurement is included.
 
-1. Connect the repository to a [Render Web Service](https://render.com/docs/web-services). Select the directory containing package.json and use the Node runtime. Set the build command to `npm ci` and the start command to `npm start`.
+1. Connect the repository to a [Render Web Service](https://render.com/docs/web-services). Select the repository root containing package.json, frontend and backend and use the Node runtime. Set the build command to `npm ci` and the start command to `npm start`.
 2. Set [NODE_VERSION](https://render.com/docs/node-version) to a supported Node 24 release, for example `24.16.0`. Set `HOST=0.0.0.0` and use the platform-provided PORT. Set the health check path to `/api/health`.
 3. Use one paid, always-on instance with a [persistent disk](https://render.com/docs/disks) mounted at `/var/data`. Set `DB=/var/data/live.sqlite`. The database directory must exist and be writable. The [free service](https://render.com/docs/free) spins down after 15 idle minutes and cannot attach a persistent disk.
 4. Set OLLAMA_URL to an Ollama service reachable privately from the hosted app and configure MODEL. The host's loopback address cannot reach a laptop. If inference is unavailable, explicitly use NO_AI=1 for a fallback-only demo. An unrelated hosted LLM API needs an adapter.

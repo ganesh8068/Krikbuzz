@@ -6,7 +6,7 @@ import { promisify } from "node:util";
 import { WebSocketServer } from "ws";
 import { fresh, deliver, next, buckets, bucket, points } from "./cricket.js";
 import { recap, highlights, ask, commentary, fallback, blocked } from "./ai.js";
-const db = new DatabaseSync(process.env.DB || "live.sqlite");
+const db = new DatabaseSync(process.env.DB || new URL("../live.sqlite", import.meta.url));
 db.exec(`PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email TEXT UNIQUE,name TEXT,salt TEXT,hash TEXT,role TEXT);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,uid INTEGER,expires INTEGER);
@@ -238,7 +238,7 @@ const since = (url) => {
 };
 const assets = new Map();
 function asset(url, path, type) {
-  assets.set(url, [readFileSync(path), type]);
+  assets.set(url, [readFileSync(new URL("../" + path, import.meta.url)), type]);
 }
 for (const [f, type] of Object.entries({
   "index.html": "text/html; charset=utf-8",
@@ -249,7 +249,7 @@ for (const [f, type] of Object.entries({
   "icon.svg": "image/svg+xml",
   "manifest.webmanifest": "application/manifest+json",
 }))
-  asset("/" + f, "public/" + f, type);
+  asset("/" + f, "frontend/" + f, type);
 for (const w of [400, 500, 600, 700, 800])
   asset(
     "/" + w + ".woff2",

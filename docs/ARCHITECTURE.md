@@ -51,7 +51,7 @@ The UI suggests the next over. The API accepts any unstarted over in the current
 
 ## How does AI avoid inventing stats?
 
-The model cannot directly write the scoreboard or a numeric answer. [ai.js](../ai.js) constrains choices and fills values from recorded events.
+The model cannot directly write the scoreboard or a numeric answer. [ai.js](../backend/ai.js) constrains choices and fills values from recorded events.
 
 | Task | Model role | Fallback |
 | --- | --- | --- |

@@ -61,7 +61,7 @@ socket.onmessage = ({ data }) => {
 }
 ```
 
-For a reconnecting client, persist the cursor after applying a ball. Reopen with that cursor on close. The example stops on a gap. The [app](../public/app.js) also retries and reconciles state.
+For a reconnecting client, persist the cursor after applying a ball. Reopen with that cursor on close. The example stops on a gap. The [app](../frontend/app.js) also retries and reconciles state.
 
 | Event type | Important fields | Client behavior |
 | --- | --- | --- |

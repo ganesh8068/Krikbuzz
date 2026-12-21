@@ -1,5 +1,5 @@
-import { blocked, commentary, ask } from "./ai.js";
-import { fresh, deliver } from "./cricket.js";
+import { blocked, commentary, ask } from "../backend/ai.js";
+import { fresh, deliver } from "../backend/cricket.js";
 import assert from "node:assert/strict";
 const s = fresh(),
   b = deliver(s, 1, 4);

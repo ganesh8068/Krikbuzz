@@ -8,14 +8,14 @@ Run `npm ci` first. Use the project directory as the working directory. The meas
 
 | Command | Prerequisites and scope | Local result |
 | --- | --- | --- |
-| `npm test` | [Isolated suite](../contract.test.js) with temporary SQLite and model disabled. Checks scoring, auth, roles, replay, chat, predictions and questions. | Two tests passed. 100 deliveries across 50 sockets, maximum 102 ms. |
-| `node load.js` | [Live load check](../load.js) against an already running app on port 3000. Opens 50 sockets and checks four consecutive deliveries each. | 200 messages, p95 11 ms, maximum 11 ms. |
-| `node ai-check.js` | [Model smoke test](../ai-check.js) with warm Qwen and NO_AI unset. Checks a boundary line, top scorer, a cheer and an insult. | Passed. This small sample does not establish moderation accuracy. |
-| `node redis-check.js` | [Two-process check](../redis-check.js) with free ports 3021 and 3022 and dedicated test Redis on 16389. The script starts its own Node processes and temporary database. | Both received “Great shot” once and sequences 178 and 179. Sequence values vary by run. |
+| `npm test` | [Isolated suite](../tests/contract.test.js) with temporary SQLite and model disabled. Checks scoring, auth, roles, replay, chat, predictions and questions. | Two tests passed. 100 deliveries across 50 sockets, maximum 102 ms. |
+| `node tests/load.js` | [Live load check](../tests/load.js) against an already running app on port 3000. Opens 50 sockets and checks four consecutive deliveries each. | 200 messages, p95 11 ms, maximum 11 ms. |
+| `node tests/ai-check.js` | [Model smoke test](../tests/ai-check.js) with warm Qwen and NO_AI unset. Checks a boundary line, top scorer, a cheer and an insult. | Passed. This small sample does not establish moderation accuracy. |
+| `node tests/redis-check.js` | [Two-process check](../tests/redis-check.js) with free ports 3021 and 3022 and dedicated test Redis on 16389. The script starts its own Node processes and temporary database. | Both received “Great shot” once and sequences 178 and 179. Sequence values vary by run. |
 
 To prepare the Redis check, start `redis-server --bind 127.0.0.1 --port 16389` in a separate terminal. Leave REDIS_URL unset or point it to a dedicated test server. The check publishes demo events, so keep it separate from active users.
 
-For hosted testing run `node load.js https://your-service.example` against your own deployment. Replace the example hostname. Synchronize clocks because latency is calculated using the server timestamp and client receipt time. The script checks ordered delivery and a maximum below one second. It is a short WebSocket check, not a browser rendering, sustained chat or AI throughput test. No Render concurrency limit was measured.
+For hosted testing run `node tests/load.js https://your-service.example` against your own deployment. Replace the example hostname. Synchronize clocks because latency is calculated using the server timestamp and client receipt time. The script checks ordered delivery and a maximum below one second. It is a short WebSocket check, not a browser rendering, sustained chat or AI throughput test. No Render concurrency limit was measured.
 
 ## Browser walkthrough
 
