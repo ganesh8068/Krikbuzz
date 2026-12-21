@@ -7,7 +7,7 @@
 ```text
 React + TypeScript ─── HTTP / ws ─── Express + TypeScript ─── MongoDB replica set
                                            │          │
-                                      Redis Pub/Sub   └── Python agent ── Grok
+                                      Redis Pub/Sub   └── Python agent ── Groq
                                            │                   ▲
                                     BullMQ queue ── worker ────┘
 ```
@@ -42,7 +42,7 @@ An innings ends after 120 legal balls, ten wickets or a successful chase. The ne
 
 Each API instance subscribes to `krikbuzz-<database>:demo`, including the publisher. A committed delivery is published once for subscribers to forward locally. Other events carry chat, reactions, rankings, commentary and summaries. Redis Pub/Sub has no replay. A cursor check every 450 ms repairs missed ball events from MongoDB. Transient events can be lost.
 
-BullMQ uses a separate queue named `krikbuzz-<database>-commentary`. Jobs carry the sequence and use a stable job ID. The worker loads recorded data, requests a decision from the Python agent, persists validated updates and publishes them. The simulator does not wait for inference. If Grok is unavailable the initial factual copy remains. Publication and job submission happen after the database commit, leaving a possible gap on process failure. A durable outbox would close that gap.
+BullMQ uses a separate queue named `krikbuzz-<database>-commentary`. Jobs carry the sequence and use a stable job ID. The worker loads recorded data, requests a decision from the Python agent, persists validated updates and publishes them. The simulator does not wait for inference. If Groq is unavailable the initial factual copy remains. Publication and job submission happen after the database commit, leaving a possible gap on process failure. A durable outbox would close that gap.
 
 ### When does a prediction lock?
 
@@ -64,7 +64,7 @@ Player queries such as “Mitchell Marsh run”, “How many runs did Marsh scor
 
 ### How does a question become an answer?
 
-[Match questions](../backend/services/match-question.ts) normalize common typos and some Hindi and Hinglish phrases. The server computes batting pair, strike, partnership, dismissals, bowling figures, run rates, over totals, boundaries, extras and chase requirements from the same match snapshot. For unfamiliar phrasing the agent selects a category. The backend ignores any category outside its factual answer map. With no Grok key, the native agent can optionally use a local model for question routing.
+[Match questions](../backend/services/match-question.ts) normalize common typos and some Hindi and Hinglish phrases. The server computes batting pair, strike, partnership, dismissals, bowling figures, run rates, over totals, boundaries, extras and chase requirements from the same match snapshot. For unfamiliar phrasing the agent selects a category. The backend ignores any category outside its factual answer map.
 
 ## What breaks first at 100,000 fans?
 

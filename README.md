@@ -6,7 +6,7 @@ Follow a simulated Australia–India T20, inspect each delivery, predict the nex
 
 From the repository root, run `docker compose up --build -d` with Docker running. Open [the match centre](http://127.0.0.1:3000/). Compose starts MongoDB as a single-member replica set, Redis, the Python agent, a BullMQ worker and the Node web service. The browser and API use the same origin. Stop with `docker compose down`. Named volumes retain data.
 
-The app works with deterministic fallbacks by default. To use Grok, supply `XAI_API_KEY` to Compose from a private environment or secret manager. Only the Python container receives the key. You can override `GROK_MODEL`. Never put the key in React or commit it. Enabling Grok sends prompts, including submitted questions and chat for moderation, to xAI and can incur charges.
+The app works with deterministic fallbacks by default. To use Groq, supply `GROQ_API_KEY` in the private file `agent/.env`. Only the Python container receives the key. You can override `GROQ_MODEL`. Never put the key in React or commit it. Enabling Groq sends prompts, including submitted questions and chat for moderation, to Groq and can incur charges.
 
 Prefer native development? See [installation, local services and migration](docs/OPERATIONS.md). Use Node 24, Python 3.12, a MongoDB replica set and Redis. After `npm ci` and `npm run build`, run `npm start` and `npm run worker` in separate terminals alongside the Python service.
 
@@ -46,7 +46,7 @@ Prefer native development? See [installation, local services and migration](docs
 | [utils](backend/utils/) | Cricket scoring rules and shared checks |
 | [jobs](backend/jobs/) | Independent commentary and summary worker |
 | [public](backend/public/) | Server-owned static files. React assets stay in the frontend workspace. |
-| [agent](agent/) | Python FastAPI service, constrained Grok Responses API calls and mocked tests |
+| [agent](agent/) | Python FastAPI service, constrained Groq Chat Completions API calls and mocked tests |
 | [tests](tests/) | Contract tests, load checks and Redis verification |
 | [compose.yaml](compose.yaml) | Local service topology and persistent volumes |
 
@@ -54,4 +54,4 @@ The [verification workflow](.github/workflows/verify.yml) describes the CI check
 
 ## Environment files
 
-For native development, copy [frontend/.env.example](frontend/.env.example) to <code>frontend/.env</code> and [backend/.env.example](backend/.env.example) to <code>backend/.env</code>. Git ignores both local files. Restart Vite or rebuild the frontend after changing browser settings. Restart the API and worker after changing backend settings. Process variables override file values. Keep the Grok key in the Python agent environment. Both Node workspaces share the [root lockfile](package-lock.json).
+For native development, copy [frontend/.env.example](frontend/.env.example) to <code>frontend/.env</code> and [backend/.env.example](backend/.env.example) to <code>backend/.env</code>. Git ignores both local files. Restart Vite or rebuild the frontend after changing browser settings. Restart the API and worker after changing backend settings. Process variables override file values. Keep the Groq key in the Python agent environment. Both Node workspaces share the [root lockfile](package-lock.json).

@@ -13,7 +13,7 @@ Native checks use Node 24, `npm ci` and the services in [Operations](OPERATIONS.
 | `node tests/redis-check.js` | Two local processes on ports 3021 and 3022, shared replica set and Redis | Both got the chat once and identical sequences |
 | `node tests/load.js` | Four deliveries each on 50 sockets against the running web server | 200 messages, p95 and maximum 70 ms |
 | `cd agent && .venv/bin/python -m unittest` | No-key fallback and mocked Responses API including invalid indices | Passed |
-| `node --import tsx tests/ai-check.js` | Requires a running agent with a real key and can incur charges | Live Grok call unverified |
+| `node --import tsx tests/ai-check.js` | Requires a running agent with a real key and can incur charges | Requires a working Groq account |
 
 Compose users can run `docker compose run --rm --build verify` after starting the stack. The migration was tested using native services. Compose configuration was parsed but containers were not run. The browser walkthrough covered desktop and mobile interactions, reactions, logout and offline recovery.
 

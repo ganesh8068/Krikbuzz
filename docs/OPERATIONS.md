@@ -6,7 +6,7 @@
 
 Run `docker compose up -d --build` and inspect `docker compose ps`. Only the web service is published to the host, on 127.0.0.1:3000. The Mongo health check initializes a single-member replica set. The local database and Redis containers have no passwords and must remain isolated. Do not expose their ports.
 
-The stack starts with fresh named volumes. The Python agent reads XAI_API_KEY and GROK_MODEL from its service environment. Supply these to Compose through a secure environment. Restart the agent after a secret change. Verify configuration with `docker compose exec agent python -c "import httpx;print(httpx.get('http://localhost:8000/health').json())"`. A configured flag only reports key presence.
+The stack starts with fresh named volumes. The Python agent reads GROQ_API_KEY and GROQ_MODEL from its service environment. Copy agent/.env.example to agent/.env and set the key there. Recreate the Compose agent after changes. Restart the agent after a secret change. Verify configuration with `docker compose exec agent python -c "import httpx;print(httpx.get('http://localhost:8000/health').json())"`. A configured flag only reports key presence.
 
 ## Native development
 
@@ -62,7 +62,7 @@ Edit frontend/.env for browser and Vite settings. VITE_ values are public and em
 
 ### Backend and Python agent
 
-The API and worker use backend/.env only, with process variables taking precedence. When changing the local backend port also update DEV_PROXY_TARGET in frontend/.env. The Python service takes environment variables directly. Its example file is a reference, not automatically loaded. Keep the Grok key out of the frontend and Node environment.
+The API and worker use backend/.env only, with process variables taking precedence. When changing the local backend port also update DEV_PROXY_TARGET in frontend/.env. The Python agent loads agent/.env. Process variables override its contents. Keep the Groq key out of the frontend and Node environment.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -70,9 +70,8 @@ The API and worker use backend/.env only, with process variables taking preceden
 | REDIS_URL | redis://127.0.0.1:16379 | API, workers and peer processes must share Redis |
 | AGENT_URL | http://127.0.0.1:8000 | Internal Python service URL |
 | HOST / PORT | 127.0.0.1 / 3000 | Express listener |
-| XAI_API_KEY | absent | Python only. Missing key enables factual fallback behavior. |
-| LOCAL_ASK_MODEL | unset | Optional Python-only fallback for unfamiliar match questions. With no Grok key, set to qwen3:4b and run Ollama on the same machine as the native agent. The model must already be installed. |
-| GROK_MODEL | grok-4.6 | Python only. Choose a model available to the account. |
+| GROQ_API_KEY | absent | Python only. Missing key enables factual fallback behavior. |
+| GROQ_MODEL | openai/gpt-oss-20b | Python only. Choose a model available to the account. |
 | NO_AI | 0 | Set to 1 on Node processes for explicit fallback mode |
 | TEST_INTERVAL | 2500 | Delivery interval in ms, override only for isolated tests |
 
@@ -86,6 +85,6 @@ Promote an existing account with `npm run admin -w backend -- fan@example.com` f
 
 For Render or another host, deploy the root Dockerfile as a public web service and a separate background worker using `node backend/dist/jobs/worker.js`. Deploy agent/Dockerfile with agent as its build context on a private Python service. Set HOST=0.0.0.0 for the web process and use the supplied PORT. Provide private MongoDB and Redis URLs, a shared database name and the agent's internal URL to both Node processes. Use TLS and a Redis no-eviction policy. This is a deployment plan, not an existing hosted environment.
 
-Check /api/health, a WSS subscription, a prediction, worker completions and reconnect replay. Monitor Redis memory, Mongo transaction retries, lag, Grok costs, timeouts and fallback rates. A second web instance must use the same database and Redis channel. Place the agent behind private networking and authenticated ingress if the network is shared. Its /choose endpoint is designed for trusted callers only.
+Check /api/health, a WSS subscription, a prediction, worker completions and reconnect replay. Monitor Redis memory, Mongo transaction retries, lag, Groq costs, timeouts and fallback rates. A second web instance must use the same database and Redis channel. Place the agent behind private networking and authenticated ingress if the network is shared. Its /choose endpoint is designed for trusted callers only.
 
-Before public traffic, configure backups, proxy-aware IP limits, secure secret rotation, abuse review, bounded history exports and retention. Verify failure behavior during Redis or Grok outages. Current moderation falls back to rules on inference failure. A single-member local replica set has no failover. Use a replicated database for production.
+Before public traffic, configure backups, proxy-aware IP limits, secure secret rotation, abuse review, bounded history exports and retention. Verify failure behavior during Redis or Groq outages. Current moderation falls back to rules on inference failure. A single-member local replica set has no failover. Use a replicated database for production.

@@ -30,9 +30,9 @@ services:
       retries: 10
   agent:
     build: ./agent
-    environment:
-      XAI_API_KEY: ${XAI_API_KEY:-}
-      GROK_MODEL: ${GROK_MODEL:-grok-4.6}
+    env_file:
+      - path: ./agent/.env
+        required: false
   verify:
     profiles: ["test"]
     build:

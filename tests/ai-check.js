@@ -10,7 +10,7 @@ const s = fresh(),
 const line = await commentary(b);
 assert(
   line,
-  "Enable the Python agent with XAI_API_KEY before running this test",
+  "Enable the Python agent with GROQ_API_KEY before running this test",
 );
 console.log(line);
 assert.match(

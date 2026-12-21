@@ -1,7 +1,7 @@
 import { answerMatch } from "./match-question.js";
 import { overs, rate, type Game, type Ball } from "../utils/cricket.js";
 import { config } from "../config/env.js";
-async function choose(prompt: string, options: string[], timeout = 5000) {
+async function choose(prompt: string, options: string[], timeout = 8500) {
   if (config.noAI) return;
   try {
     const response = await fetch(config.agent + "/choose", {
@@ -74,7 +74,7 @@ async function generate(b: Ball) {
       " overs. Use the score or over placeholder when useful. Vary the phrasing. Style " +
       (b.seq % 3),
     variations,
-    3800,
+    8500,
   );
   if (line) warmed.set(cacheKey, line);
   return line;
@@ -105,7 +105,7 @@ export async function blocked(text: string) {
     .replace(/0/g, "o")
     .replace(/1/g, "i");
   if (
-    /fuck|bitch|asshole|bastard|idiot|loser|moron|stupid|shit|chuti|madarch|bhench|behench|kill (yourself|you)|kys\b|nigg|cunt|dumbass|die you|hate you|trash human|worthless (piece|trash)|disgusting human|go hurt yourself/i.test(
+    /fuck|bitch|asshole|bastard|idiot|loser|moron|stupid|shit|chuti|madarch|bhench|behench|kill (yourself|you)|kys\b|nigg|cunt|dumbass|die you|hate you|trash human|worthless (piece|trash)|disgusting human|go hurt yourself|you (are|re) (a )?(pathetic|worthless|waste of space)/i.test(
       clean,
     )
   )
@@ -134,7 +134,7 @@ export async function highlights(
     "Cricket editor: choose the most interesting three highlights, final score first. Return three indices joined without spaces. " +
       JSON.stringify({ ...facts }),
     ["012", "013", "014", "023", "024", "034"],
-    5500,
+    8500,
   );
   return order && [...order].map((i) => facts[Number(i)]);
 }
@@ -204,7 +204,7 @@ export async function recap(balls: Ball[]) {
     "Pick the headline moment for a cricket recap. Prioritize innings endings, wickets and sixes. Return its index. " +
       JSON.stringify({ ...candidates }),
     Object.keys(candidates),
-    4500,
+    8500,
   );
   const headline = candidates[Number(key)] || candidates.at(-1);
   return {
