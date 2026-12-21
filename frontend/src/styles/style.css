@@ -1,30 +1,30 @@
 @font-face {
   font-family: Inter;
-  src: url(/400.woff2);
+  src: url(@fontsource/inter/files/inter-latin-400-normal.woff2);
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url(/500.woff2);
+  src: url(@fontsource/inter/files/inter-latin-500-normal.woff2);
   font-weight: 500;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url(/600.woff2);
+  src: url(@fontsource/inter/files/inter-latin-600-normal.woff2);
   font-weight: 600;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url(/700.woff2);
+  src: url(@fontsource/inter/files/inter-latin-700-normal.woff2);
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url(/800.woff2);
+  src: url(@fontsource/inter/files/inter-latin-800-normal.woff2);
   font-weight: 800;
   font-display: swap;
 }
@@ -157,41 +157,41 @@ i {
   flex: none;
 }
 .radio {
-  --icon: url(/radio.svg);
+  --icon: url(lucide-static/icons/radio.svg);
 }
 .chat {
-  --icon: url(/messages-square.svg);
+  --icon: url(lucide-static/icons/messages-square.svg);
 }
 .target {
-  --icon: url(/target.svg);
+  --icon: url(lucide-static/icons/target.svg);
 }
 .bell {
-  --icon: url(/bell.svg);
+  --icon: url(lucide-static/icons/bell.svg);
   width: 21px;
   height: 21px;
 }
 .enabled .bell {
-  --icon: url(/bell-ring.svg);
+  --icon: url(lucide-static/icons/bell-ring.svg);
   color: var(--red);
 }
 .spark {
-  --icon: url(/sparkles.svg);
+  --icon: url(lucide-static/icons/sparkles.svg);
 }
 .cup {
-  --icon: url(/trophy.svg);
+  --icon: url(lucide-static/icons/trophy.svg);
 }
 .map {
-  --icon: url(/map-pin.svg);
+  --icon: url(lucide-static/icons/map-pin.svg);
   width: 15px;
 }
 .mic {
-  --icon: url(/mic.svg);
+  --icon: url(lucide-static/icons/mic.svg);
 }
 .arrow {
-  --icon: url(/arrow-right.svg);
+  --icon: url(lucide-static/icons/arrow-right.svg);
 }
 .send {
-  --icon: url(/send.svg);
+  --icon: url(lucide-static/icons/send.svg);
 }
 #alerts {
   margin-left: auto;

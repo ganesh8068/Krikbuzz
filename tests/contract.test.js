@@ -2,11 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { DatabaseSync } from "node:sqlite";
+import { db, uri, cleanup } from "./database.js";
+
 import WebSocket from "ws";
-import { deliver, fresh, bucket, points } from "../backend/cricket.js";
+import {
+  deliver,
+  fresh,
+  bucket,
+  points,
+} from "../backend/src/modules/matches/cricket.ts";
 const delay = (n) => new Promise((r) => setTimeout(r, n));
 test("extras, strike, over boundaries, wicket and buckets", () => {
   const s = fresh();
@@ -28,24 +32,26 @@ test(
   "API, fan-out, replay, prediction scoring, chat and auth",
   { timeout: 35000 },
   async (t) => {
-    const dir = mkdtempSync(tmpdir() + "/krik-"),
-      DB = dir + "/test.sqlite";
-    const proc = spawn(process.execPath, [import.meta.dirname + "/../backend/server.js"], {
-      env: {
-        ...process.env,
-        PORT: "0",
-        DB,
-        NO_AI: "1",
-        REDIS_URL: "",
-        TEST_INTERVAL: "2500",
+    const proc = spawn(
+      process.execPath,
+      ["--import", "tsx", import.meta.dirname + "/../backend/src/server.ts"],
+      {
+        env: {
+          ...process.env,
+          PORT: "0",
+          MONGODB_URI: uri,
+          NO_AI: "1",
+
+          TEST_INTERVAL: "2500",
+        },
+        stdio: ["ignore", "pipe", "inherit"],
       },
-      stdio: ["ignore", "pipe", "inherit"],
-    });
+    );
     const clients = [];
-    t.after(() => {
+    t.after(async () => {
       clients.forEach((x) => x.terminate());
       proc.kill();
-      rmSync(dir, { recursive: true, force: true });
+      await cleanup();
     });
     const port = (await once(proc.stdout, "data"))[0]
       .toString()
@@ -135,9 +141,10 @@ test(
       (await call("/ask", { question: "Predict tomorrow" })).answer,
       /only answer/,
     );
-    const db = new DatabaseSync(DB);
-    db.exec("UPDATE users SET role='admin'");
-    db.close();
+    await db
+      .db()
+      .collection("users")
+      .updateOne({ email: fan.email }, { $set: { role: "admin" } });
     let end;
     for (let n = 0; n < 30; n++) {
       const b = await call("/simulate", {});

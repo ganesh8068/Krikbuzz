@@ -27,12 +27,13 @@ const players = [
     "Jasprit Bumrah",
   ],
 ];
-export const bucket = (r) => (r < 6 ? "0-5" : r <= 10 ? "6-10" : "11+");
+export const bucket = (r: number) => (r < 6 ? "0-5" : r <= 10 ? "6-10" : "11+");
 export const buckets = ["0-5", "6-10", "11+"];
-export const points = (a, b) =>
+export const points = (a: string, b: string) =>
   [10, 3, 0][Math.abs(buckets.indexOf(a) - buckets.indexOf(b))];
-export const overs = (n) => Math.floor(n / 6) + "." + (n % 6);
-export const rate = (r, n) => (n ? ((6 * r) / n).toFixed(2) : "0.00");
+export const overs = (n: number) => Math.floor(n / 6) + "." + (n % 6);
+export const rate = (r: number, n: number) =>
+  n ? ((6 * r) / n).toFixed(2) : "0.00";
 export function fresh(round = 1) {
   return {
     round,
@@ -44,6 +45,8 @@ export function fresh(round = 1) {
       wickets: 0,
       legal: 0,
       extras: 0,
+      current: [] as Kind[],
+      last: [] as Kind[],
       strike: 0,
       other: 1,
       bat: names.map((name) => ({
@@ -57,7 +60,14 @@ export function fresh(round = 1) {
     })),
   };
 }
-export function deliver(s, seq, kind) {
+export type Kind = number | "W" | "Nb" | "Wd";
+export type Game = ReturnType<typeof fresh>;
+export type Ball = ReturnType<typeof deliver> & {
+  commentary: string;
+  highlights?: string[];
+  ai?: boolean;
+};
+export function deliver(s: Game, seq: number, kind?: Kind) {
   if (s.done) Object.assign(s, fresh(s.round + 1));
   const { round, innings } = s,
     i = innings - 1,
@@ -67,33 +77,35 @@ export function deliver(s, seq, kind) {
   if (ball === 1 && !t.current?.length) t.current = [];
   const a = t.bat[t.strike],
     bowler = players[1 - i][10 - ((over - 1) % 5)];
-  kind ??= [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    2,
-    2,
-    2,
-    3,
-    4,
-    4,
-    4,
-    6,
-    6,
-    "W",
-    "Wd",
-    "Nb",
-  ][Math.floor(Math.random() * 25)];
+  kind ??= (
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      3,
+      4,
+      4,
+      4,
+      6,
+      6,
+      "W",
+      "Wd",
+      "Nb",
+    ] as Kind[]
+  )[Math.floor(Math.random() * 25)];
   const legal = kind !== "Wd" && kind !== "Nb",
     wicket = kind === "W",
     runs = legal ? +kind || 0 : 1;
@@ -117,7 +129,7 @@ export function deliver(s, seq, kind) {
   if (end) [t.strike, t.other] = [t.other, t.strike];
   const finished =
     t.legal === 120 || t.wickets === 10 || !!(i && t.runs > s.sides[0].runs);
-  const overRuns = t.current.reduce(
+  const overRuns = t.current.reduce<number>(
     (sum, k) => sum + (typeof k === "number" ? k : k === "W" ? 0 : 1),
     0,
   );
@@ -152,7 +164,7 @@ export function deliver(s, seq, kind) {
   }
   return event;
 }
-export function next(s) {
+export function next(s: Game) {
   const over = Math.floor(s.sides[s.innings - 1].legal / 6) + 2;
   if (s.done || (over > 20 && s.innings === 2)) return null;
   return {

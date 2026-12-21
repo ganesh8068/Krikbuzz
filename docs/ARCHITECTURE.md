@@ -5,26 +5,26 @@
 ## From simulator to phone
 
 ```text
-Browser ── HTTP and WebSocket ── Node.js server ── local SQLite WAL
-                                     │    │
-                                     │    └── Ollama for constrained AI tasks
-                                     └── optional Redis Pub/Sub ── second Node process
+React + TypeScript ─── HTTP / ws ─── Express + TypeScript ─── MongoDB replica set
+                                           │          │
+                                      Redis Pub/Sub   └── Python agent ── Grok
+                                           │                   ▲
+                                    BullMQ queue ── worker ────┘
 ```
 
-The browser uses HTML, CSS and JavaScript modules. Node serves the assets, handles HTTP and uses `ws` for delivery. There is one simulation clock per process. Each checks the deadline every 75 ms and checks it again under a SQLite write lock. The winning process stores the delivery and updated scoreboard together before broadcasting. The default interval is 2,500 ms. A stopped process produces no history for its downtime.
+[Express](../backend/src/server.ts) serves the Vite build and API. Each Node process checks the simulation deadline about every 80 ms. Concurrent writers update the same game document in a MongoDB transaction. Write conflicts retry, rechecking the deadline. A committed tick stores its delivery, score and any completed prediction results together. The simulator schedules a ball every 2.5 seconds while running. No deliveries are generated while all servers are stopped.
 
-### Which data survives a restart?
+### Persistence
 
-| SQLite table | Meaning |
+| Collection or service | Contents |
 | --- | --- |
-| users, sessions | Fan/admin accounts, salted scrypt password hashes, hashed random tokens and expiry |
-| game | Current scoreboard JSON, highest sequence and next delivery deadline |
-| balls | Ordered delivery JSON. Commentary and highlights may be enriched later. |
-| picks | One bucket and optional score per round, innings, over and user |
-| chat | Accepted text, author ID and timestamp |
-| attempts, reactions | Per-user timestamps for separate rolling limits. Reaction emoji are transient. |
+| MongoDB users and sessions | Salted scrypt hashes, roles and hashed random session tokens with TTL expiry |
+| games and balls | Current state, next deadline and a unique delivery sequence. The worker can enrich stored commentary and highlights. |
+| predictions | Unique round, innings, over and user combination, bucket and score |
+| chat | Accepted messages and author IDs |
+| Redis | Sliding-window request limits, transient Pub/Sub events and BullMQ job data |
 
-Keep the database on durable storage. The browser stores the last snapshot and session locally. A service worker caches interface assets for offline reading. Offline submissions are not queued.
+The browser stores its last snapshot and session locally. A service worker caches the production interface for offline reading. Offline submissions are not queued.
 
 ### How is the score calculated?
 
@@ -34,16 +34,15 @@ An innings ends after 120 legal balls, ten wickets or a successful chase. The ne
 
 ### How does a reconnecting fan catch up?
 
-1. The client saves its latest applied sequence with the local score. Suppose it saved 81 and reconnects at 85.
-2. The server reads records 82–85 in order. It reads up to 256 at a time and skips direct live ball sends to a socket during replay. New commits are included in subsequent reads or sent live after the final synchronous handoff.
-3. The socket rejects duplicate sequences. Replay pauses above 512,000 buffered bytes. A live socket exceeding 4,000,000 buffered bytes is terminated so it can reconnect.
-4. The browser separately refreshes the snapshot, chat and leaderboard. It requests a recap for the saved-to-snapshot gap, here `(81, 85]`. Its own cursor prevents duplicate application. A sequence gap triggers another reconnect.
+1. Suppose the saved sequence is 81. The browser refreshes the match snapshot, now at 85, and requests a recap for (81, 85]. It subscribes using 81 and ignores replay records already represented by its snapshot.
+2. The hub reads ordered batches of up to 256 from MongoDB. A socket catching up skips direct ball broadcasts. Its replay loop rechecks the latest sequence after each batch. Replay pauses above 512,000 buffered bytes. Live clients above 4,000,000 buffered bytes are disconnected.
+3. Sequence guards suppress duplicate balls. Gaps or missing state cause the React hook to reconnect and reconcile. Chat and rankings are refreshed separately.
 
-### Why use Redis?
+### Why Redis and BullMQ?
 
-A WebSocket belongs to the process that accepted it. Each process sends events to its own clients and publishes them on `krikbuzz:demo`. Other subscribers broadcast to their clients. An origin marker prevents a publisher echo and ball sequences suppress duplicates. Redis carries balls, commentary, summaries, ranking updates, chat and reactions.
+Each API instance subscribes to `krikbuzz-<database>:demo`, including the publisher. A committed delivery is published once for subscribers to forward locally. Other events carry chat, reactions, rankings, commentary and summaries. Redis Pub/Sub has no replay. A cursor check every 450 ms repairs missed ball events from MongoDB. Transient events can be lost.
 
-Redis Pub/Sub provides transient distribution. SQLite remains the source for replay and prediction locks. A periodic database cursor check can recover missed ball publications. Some recovered frames lack the full live state, so clients refresh the snapshot. During a Redis interruption other event types may be missed. Use a dedicated Redis instance because the channel is fixed. Both processes need the same local database. There is no Redis cache, sorted-set leaderboard or background job queue in this build.
+BullMQ uses a separate queue named `krikbuzz-<database>-commentary`. Jobs carry the sequence and use a stable job ID. The worker loads recorded data, requests a decision from the Python agent, persists validated updates and publishes them. The simulator does not wait for inference. If Grok is unavailable the initial factual copy remains. Publication and job submission happen after the database commit, leaving a possible gap on process failure. A durable outbox would close that gap.
 
 ### When does a prediction lock?
 
@@ -51,12 +50,12 @@ The UI suggests the next over. The API accepts any unstarted over in the current
 
 ## How does AI avoid inventing stats?
 
-The model cannot directly write the scoreboard or a numeric answer. [ai.js](../backend/ai.js) constrains choices and fills values from recorded events.
+The model cannot directly write the scoreboard or a numeric answer. [The grounding module](../backend/src/modules/ai/grounding.ts) constrains choices and fills values from recorded events.
 
 | Task | Model role | Fallback |
 | --- | --- | --- |
 | Commentary | Choose a valid outcome-specific phrase with optional score or over placeholders. Cache variations by outcome and sequence modulo three. | An immediate factual template accompanies every ball. An asynchronous update can replace it. Seed history uses templates. |
-| Ask the match | Select a supported statistic or phrasing. Code computes the answer from stored state and recent current-round deliveries. | Direct supported questions still work. Unknown or unavailable facts receive a refusal. |
+| Ask the match | Select a supported statistic or phrasing. Code computes the answer from stored state and current-round deliveries. | Direct supported questions still work. Unknown or unavailable facts receive a refusal. |
 | Innings summary | Select three recorded highlights when the innings ends. | Three deterministic highlights |
 | Recap | Choose one headline from up to six recent innings endings, wickets or boundaries, falling back to the last delivery when needed. | The server totals the full requested interval and uses the latest candidate. `ai=false` indicates no model selection. |
 | Moderation | Classify text after a rule-based abuse check and before storage. | Only rules apply when the model times out or is unavailable. Review this behavior before public use. |
@@ -67,4 +66,4 @@ The supported questions cover score, top scorer, current rate, target, batting p
 
 Socket writes, outbound bandwidth and simultaneous reconnects are likely early bottlenecks. A hypothetical 3 KB update sent to 100,000 clients is 300 MB per delivery before overhead. At 2.5 seconds per delivery that averages about 120 MB/s. This is sizing arithmetic, not a benchmark.
 
-Measure event-loop delay, send queues, memory, reconnect bursts and end-to-end latency. Separate gateways, compact score deltas and staggered retries can reduce pressure. Before adding hosts, move durable data to shared storage, coordinate one writer per match and provide durable replay. Bound AI queues and archive old rounds. The current synchronous history queries, long recap requests, single SQLite writer and unbounded history remain constraints.
+Measure event-loop delay, send queues, memory, reconnect bursts and end-to-end latency. Separate gateways, compact score deltas and staggered retries can reduce pressure. For more hosts, use a highly available shared replica set, isolate simulation from web traffic and monitor replay lag. Bound AI queues and archive old rounds. Large history and recap queries, contention on the game document, full scoreboard frames and unbounded history remain constraints.

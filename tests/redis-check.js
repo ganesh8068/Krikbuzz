@@ -2,23 +2,24 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import assert from "node:assert/strict";
 import WebSocket from "ws";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-const jobs = [],
-  dir = mkdtempSync(tmpdir() + "/redischeck-"),
-  DB = dir + "/demo.sqlite";
+import { db, uri, cleanup } from "./database.js";
+const jobs = [];
 try {
   for (const port of [3021, 3022]) {
-    let p = spawn(process.execPath, [import.meta.dirname + "/../backend/server.js"], {
-      env: {
-        ...process.env,
-        DB,
-        REDIS_URL: process.env.REDIS_URL || "redis://127.0.0.1:16389",
-        PORT: port,
-        NO_AI: "1",
+    let p = spawn(
+      process.execPath,
+      ["--import", "tsx", import.meta.dirname + "/../backend/src/server.ts"],
+      {
+        env: {
+          ...process.env,
+          MONGODB_URI: uri,
+          REDIS_URL: process.env.REDIS_URL || "redis://127.0.0.1:16379",
+          PORT: port,
+          NO_AI: "1",
+        },
+        stdio: ["ignore", "pipe", "inherit"],
       },
-      stdio: ["ignore", "pipe", "inherit"],
-    });
+    );
     jobs.push(p);
     console.log(String((await once(p.stdout, "data"))[0]));
   }
@@ -65,5 +66,5 @@ try {
   }
 } finally {
   jobs.forEach((p) => p.kill());
-  rmSync(dir, { recursive: true, force: true });
+  await cleanup();
 }

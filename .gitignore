@@ -2,3 +2,10 @@ node_modules/
 *.sqlite*
 .env
 krikbuzz-live.zip
+dist/
+.venv/
+__pycache__/
+.env.*
+!.env.example
+*.log
+*.rdb

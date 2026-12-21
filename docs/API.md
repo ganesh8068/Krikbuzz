@@ -2,7 +2,7 @@
 
 [Project home](../README.md) · [Architecture](ARCHITECTURE.md)
 
-HTTP and WebSocket traffic share one port. Examples use the local demo. Send JSON bodies, keep them under 8,192 characters and use `Authorization: Bearer <token>` for protected requests. Successful HTTP calls return JSON with status 200. The only match ID is `demo`.
+HTTP and WebSocket traffic share one port. Examples use the local demo. Send JSON bodies, keep them under 8 KiB and use `Authorization: Bearer <token>` for protected requests. Successful HTTP calls return JSON with status 200. The only match ID is `demo`.
 
 ## Health and sessions
 
@@ -28,7 +28,7 @@ All paths in the table start with `/api/matches/demo`. Separately, `GET /api/mat
 
 | Route | Access | Request and response |
 | --- | --- | --- |
-| GET /state | Public | Snapshot plus `balls`, filtered to the current round from the latest 300 stored deliveries |
+| GET /state | Public | Snapshot plus `balls`, for the full current round |
 | GET /balls?since=42 | Public | `{"balls":[...]}` ordered by sequence, strictly after 42 across rounds. Omitting since starts at zero. |
 | GET /leaderboard | Public | `leaderboard` array with id, name, points, played and rank, up to 100 entries |
 | GET /chat | Public | Last 80 `messages` in chronological order |
@@ -61,7 +61,7 @@ socket.onmessage = ({ data }) => {
 }
 ```
 
-For a reconnecting client, persist the cursor after applying a ball. Reopen with that cursor on close. The example stops on a gap. The [app](../frontend/app.js) also retries and reconciles state.
+For a reconnecting client, persist the cursor after applying a ball. Reopen with that cursor on close. The example stops on a gap. The [app](../frontend/src/hooks/useMatch.ts) also retries and reconciles state.
 
 | Event type | Important fields | Client behavior |
 | --- | --- | --- |

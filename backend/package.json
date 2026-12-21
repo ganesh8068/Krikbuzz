@@ -1,0 +1,26 @@
+{
+  "name": "@krikbuzz/backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "worker": "node dist/jobs/worker.js",
+    "admin": "tsx src/modules/auth/admin.ts"
+  },
+  "dependencies": {
+    "express": "^5",
+    "mongodb": "^7",
+    "ioredis": "^5",
+    "bullmq": "^5",
+    "ws": "^8",
+    "helmet": "^8",
+    "zod": "^4",
+    "dotenv": "^17"
+  },
+  "devDependencies": {
+    "@types/express": "^5",
+    "@types/ws": "^8"
+  }
+}

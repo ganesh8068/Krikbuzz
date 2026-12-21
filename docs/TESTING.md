@@ -4,16 +4,18 @@
 
 ## Repeatable checks
 
-Run `npm ci` first. Use the project directory as the working directory. The measurements below are from a local documentation verification run. They describe separate checks and should not be combined into one latency figure.
+Native checks use Node 24, `npm ci` and the services in [Operations](OPERATIONS.md). Use a dedicated test replica set and Redis. `TEST_MONGO_URI` defaults to `mongodb://127.0.0.1:27018/?replicaSet=rs0`. A random test database is created and dropped. Tests need permissions for those operations. Set REDIS_URL explicitly for non-default Redis ports.
 
-| Command | Prerequisites and scope | Local result |
+| Command | Scope | Local migration verification |
 | --- | --- | --- |
-| `npm test` | [Isolated suite](../tests/contract.test.js) with temporary SQLite and model disabled. Checks scoring, auth, roles, replay, chat, predictions and questions. | Two tests passed. 100 deliveries across 50 sockets, maximum 102 ms. |
-| `node tests/load.js` | [Live load check](../tests/load.js) against an already running app on port 3000. Opens 50 sockets and checks four consecutive deliveries each. | 200 messages, p95 11 ms, maximum 11 ms. |
-| `node tests/ai-check.js` | [Model smoke test](../tests/ai-check.js) with warm Qwen and NO_AI unset. Checks a boundary line, top scorer, a cheer and an insult. | Passed. This small sample does not establish moderation accuracy. |
-| `node tests/redis-check.js` | [Two-process check](../tests/redis-check.js) with free ports 3021 and 3022 and dedicated test Redis on 16389. The script starts its own Node processes and temporary database. | Both received “Great shot” once and sequences 178 and 179. Sequence values vary by run. |
+| `npm run build` | Strict TypeScript checks and Vite production build | Passed |
+| `npm test` | Temporary Mongo database, auth, roles, locks, chat, scoring, replay and 50 clients | Passed, 100 messages and 35 ms maximum |
+| `node tests/redis-check.js` | Two local processes on ports 3021 and 3022, shared replica set and Redis | Both got the chat once and identical sequences |
+| `node tests/load.js` | Four deliveries each on 50 sockets against the running web server | 200 messages, p95 and maximum 70 ms |
+| `cd agent && .venv/bin/python -m unittest` | No-key fallback and mocked Responses API including invalid indices | Passed |
+| `node --import tsx tests/ai-check.js` | Requires a running agent with a real key and can incur charges | Live Grok call unverified |
 
-To prepare the Redis check, start `redis-server --bind 127.0.0.1 --port 16389` in a separate terminal. Leave REDIS_URL unset or point it to a dedicated test server. The check publishes demo events, so keep it separate from active users.
+Compose users can run `docker compose run --rm --build verify` after starting the stack. The migration was tested using native services. Compose configuration was parsed but containers were not run. The browser walkthrough covered desktop and mobile interactions, reactions, logout and offline recovery.
 
 For hosted testing run `node tests/load.js https://your-service.example` against your own deployment. Replace the example hostname. Synchronize clocks because latency is calculated using the server timestamp and client receipt time. The script checks ordered delivery and a maximum below one second. It is a short WebSocket check, not a browser rendering, sustained chat or AI throughput test. No Render concurrency limit was measured.
 

@@ -1,0 +1,23 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated stack
+        run: docker compose up -d --build --wait
+      - name: Verify HTTP and WebSocket fan-out
+        run: |
+          curl -fsS --retry 12 --retry-connrefused http://localhost:3000/api/health
+          docker compose exec -T web node tests/load.js
+      - name: Check Python agent
+        run: docker compose exec -T agent python -m unittest
+      - name: Run contract and cross-instance tests
+        run: |
+          docker compose run --rm --build --no-deps -e TEST_MONGO_URI='mongodb://mongo:27017/?replicaSet=rs0' verify
+      - if: always()
+        run: docker compose down -v

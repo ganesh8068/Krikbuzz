@@ -2,18 +2,13 @@
 
 Follow a simulated Australia–India T20, inspect each delivery, predict the next over and catch up after a disconnect. The match ID is `demo`. The simulator supplies all scores and player events. It does not use an external sports feed.
 
-## Start the match
+## Start the stack
 
-Use Node.js 24 and npm. Run these commands in the directory containing `package.json`.
+From the repository root, run `docker compose up --build -d` with Docker running. Open [the match centre](http://127.0.0.1:3000/). Compose starts MongoDB as a single-member replica set, Redis, the Python agent, a BullMQ worker and the Node web service. The browser and API use the same origin. Stop with `docker compose down`. Named volumes retain data.
 
-```sh
-npm ci
-npm start
-```
+The app works with deterministic fallbacks by default. To use Grok, supply `XAI_API_KEY` to Compose from a private environment or secret manager. Only the Python container receives the key. You can override `GROK_MODEL`. Never put the key in React or commit it. Enabling Grok sends prompts, including submitted questions and chat for moderation, to xAI and can incur charges.
 
-Open [the match centre](http://127.0.0.1:3000/). The first launch creates `live.sqlite`, seeds the first innings and part of the chase, then schedules a delivery every 2.5 seconds while the process runs. Restart after editing browser assets because the server reads them at startup.
-
-**AI is optional for startup.** For the full experience, install Ollama, start `ollama serve` if the service is stopped, then run `ollama pull qwen3:4b` and `ollama run qwen3:4b "Hello"` in another terminal. The server contacts Ollama locally by default. Use `NO_AI=1 npm start` for an explicit offline model fallback. Redis is optional for a single process.
+Prefer native development? See [installation, local services and migration](docs/OPERATIONS.md). Use Node 24, Python 3.12, a MongoDB replica set and Redis. After `npm ci` and `npm run build`, run `npm start` and `npm run worker` in separate terminals alongside the Python service.
 
 ## Explore the app
 
@@ -38,16 +33,15 @@ Open [the match centre](http://127.0.0.1:3000/). The first launch creates `live.
 
 ## Project map
 
-The [frontend](frontend/) contains the browser UI and assets. The [backend](backend/) serves those files alongside the API and WebSocket hub. [Tests](tests/) live separately. Run npm commands from the repository root. Both folders share one installation and one server, so no frontend build or second port is needed.
-
-| File | Responsibility |
+| Location | Responsibility |
 | --- | --- |
-| [server.js](backend/server.js) | HTTP, WebSockets, SQLite schema, sessions, simulation clock and optional Redis |
-| [cricket.js](backend/cricket.js) | Delivery rules, innings transitions and prediction scoring |
-| [ai.js](backend/ai.js) | Ollama prompts, factual constraints, moderation and fallbacks |
-| [frontend/app.js](frontend/app.js) | Browser state, live updates, reconnect, navigation and interactions |
-| [frontend/index.html](frontend/index.html) and [styles](frontend/style.css) | Responsive match centre |
-| [frontend/sw.js](frontend/sw.js) | Offline asset cache |
-| [admin.js](backend/admin.js) | Local role promotion |
+| [frontend](frontend/) | React 19, TypeScript and Vite. Components, match features, hooks, API client and PWA assets |
+| [backend/src/modules](backend/src/modules/) | Express 5 routers, account roles, scoring, prediction transactions and grounded AI answers |
+| [backend/src/infra](backend/src/infra/) | MongoDB collections and indexes, Redis events, rate limits and BullMQ queue |
+| [backend/src/realtime](backend/src/realtime/) | WebSocket fan-out and sequence replay with `ws` |
+| [backend/src/jobs](backend/src/jobs/) | Independent commentary and summary worker |
+| [agent](agent/) | Python FastAPI service, constrained Grok Responses API calls and mocked tests |
+| [tests](tests/) | Contract tests, load checks and Redis verification |
+| [compose.yaml](compose.yaml) | Local service topology and persistent volumes |
 
-Run `npm test` for the isolated suite. The current deployment target is one always-on process with local persistent storage. The included Redis test uses two processes on the same machine.
+The [verification workflow](.github/workflows/verify.yml) describes the CI checks. The Compose stack is for local use. Production requires protected databases, secrets, ingress, observability and load testing.

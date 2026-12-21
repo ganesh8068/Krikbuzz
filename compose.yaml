@@ -1,0 +1,53 @@
+x-node: &node
+  build: .
+  environment:
+    MONGODB_URI: mongodb://mongo:27017/krikbuzz?replicaSet=rs0
+    REDIS_URL: redis://redis:6379
+    AGENT_URL: http://agent:8000
+  depends_on:
+    mongo: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    agent: {condition: service_started}
+  restart: unless-stopped
+
+services:
+  mongo:
+    image: mongo:8.0
+    command: ["mongod","--replSet","rs0","--bind_ip_all"]
+    volumes: ["mongo:/data/db"]
+    healthcheck:
+      test: ["CMD","mongosh","--quiet","--eval","try { if (!rs.status().myState || rs.status().myState !== 1) quit(1) } catch(e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}); quit(1) }"]
+      interval: 5s
+      timeout: 6s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server","--appendonly","yes","--maxmemory-policy","noeviction"]
+    volumes: ["redis:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      retries: 10
+  agent:
+    build: ./agent
+    environment:
+      XAI_API_KEY: ${XAI_API_KEY:-}
+      GROK_MODEL: ${GROK_MODEL:-grok-4.6}
+  verify:
+    profiles: ["test"]
+    build:
+      context: .
+      target: build
+    environment:
+      REDIS_URL: redis://redis:6379
+      TEST_MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0
+    command: ["sh","-c","npm test && node tests/redis-check.js"]
+  web:
+    <<: *node
+    ports: ["127.0.0.1:3000:3000"]
+  worker:
+    <<: *node
+    command: ["node","backend/dist/jobs/worker.js"]
+volumes:
+  mongo:
+  redis:

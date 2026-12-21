@@ -1,0 +1,21 @@
+{
+  "name": "@krikbuzz/frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/precache.mjs"
+  },
+  "dependencies": {
+    "react": "^19",
+    "react-dom": "^19",
+    "@fontsource/inter": "^5",
+    "lucide-static": "^1"
+  },
+  "devDependencies": {
+    "vite": "^7",
+    "@vitejs/plugin-react": "^5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
+  }
+}
