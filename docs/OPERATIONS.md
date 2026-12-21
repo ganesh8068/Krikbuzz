@@ -71,6 +71,7 @@ The API and worker use backend/.env only, with process variables taking preceden
 | AGENT_URL | http://127.0.0.1:8000 | Internal Python service URL |
 | HOST / PORT | 127.0.0.1 / 3000 | Express listener |
 | XAI_API_KEY | absent | Python only. Missing key enables factual fallback behavior. |
+| LOCAL_ASK_MODEL | unset | Optional Python-only fallback for unfamiliar match questions. With no Grok key, set to qwen3:4b and run Ollama on the same machine as the native agent. The model must already be installed. |
 | GROK_MODEL | grok-4.6 | Python only. Choose a model available to the account. |
 | NO_AI | 0 | Set to 1 on Node processes for explicit fallback mode |
 | TEST_INTERVAL | 2500 | Delivery interval in ms, override only for isolated tests |

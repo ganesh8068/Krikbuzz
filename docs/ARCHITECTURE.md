@@ -62,6 +62,10 @@ The model cannot directly write the scoreboard or a numeric answer. [The groundi
 
 Player queries such as “Mitchell Marsh run”, “How many runs did Marsh score?” and “Gill strike rate” use the current match batting card directly. Ambiguous names prompt clarification. Other supported questions cover score, top scorer, current rate, target, batting pair, wickets, sixes and last ball. This is a limited intent system. A model can still choose the wrong intent or misclassify chat. The rolling chat limit counts valid submissions even when moderation rejects them.
 
+### How does a question become an answer?
+
+[Match questions](../backend/services/match-question.ts) normalize common typos and some Hindi and Hinglish phrases. The server computes batting pair, strike, partnership, dismissals, bowling figures, run rates, over totals, boundaries, extras and chase requirements from the same match snapshot. For unfamiliar phrasing the agent selects a category. The backend ignores any category outside its factual answer map. With no Grok key, the native agent can optionally use a local model for question routing.
+
 ## What breaks first at 100,000 fans?
 
 Socket writes, outbound bandwidth and simultaneous reconnects are likely early bottlenecks. A hypothetical 3 KB update sent to 100,000 clients is 300 MB per delivery before overhead. At 2.5 seconds per delivery that averages about 120 MB/s. This is sizing arithmetic, not a benchmark.

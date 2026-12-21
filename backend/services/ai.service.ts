@@ -1,4 +1,4 @@
-import { playerAnswer } from "./player-answer.js";
+import { answerMatch } from "./match-question.js";
 import { overs, rate, type Game, type Ball } from "../utils/cricket.js";
 import { config } from "../config/env.js";
 async function choose(prompt: string, options: string[], timeout = 5000) {
@@ -119,116 +119,7 @@ export async function blocked(text: string) {
   );
 }
 export async function ask(s: Game, q: string, balls: Ball[]) {
-  const player = playerAnswer(s, q.trim());
-  if (player) return player;
-  const refusal =
-    "I can only answer questions about recorded play in this demo match.";
-  const t = s.sides[s.innings - 1],
-    all = s.sides.flatMap((x) => x.bat.filter((a) => a.b)),
-    top = all.sort((a, b) => b.r - a.r)[0];
-  const last = balls.at(-1)!;
-  const facts: Record<string, string | null> = {
-    top: top
-      ? all
-          .filter((x) => x.r === top.r)
-          .map((x) => x.name)
-          .join(" and ") +
-        " lead" +
-        (all[1]?.r === top.r ? "" : "s") +
-        " with " +
-        top.r +
-        " runs."
-      : null,
-    score: s.sides
-      .filter((x) => x.legal || x.runs)
-      .map(
-        (x) =>
-          x.team +
-          " " +
-          x.runs +
-          "/" +
-          x.wickets +
-          " (" +
-          overs(x.legal) +
-          " overs)",
-      )
-      .join(" · "),
-    rate: t.team + "’s run rate is " + rate(t.runs, t.legal) + ".",
-    target:
-      s.innings === 2
-        ? "India’s target is " +
-          (s.sides[0].runs + 1) +
-          ". " +
-          (s.done
-            ? "The match has ended."
-            : s.sides[0].runs +
-              1 -
-              t.runs +
-              " needed from " +
-              (120 - t.legal) +
-              " balls.")
-        : null,
-    last: last
-      ? last.bowler + " to " + last.batter + " — " + last.commentary
-      : null,
-    sixes: balls.filter((b) => b.kind === 6).length + " sixes in the match.",
-    wickets: t.team + " have lost " + t.wickets + " wickets.",
-    batting: !s.done
-      ? t.team +
-        " · " +
-        [t.strike, t.other]
-          .map((i) => t.bat[i].name + " " + t.bat[i].r)
-          .join(", ")
-      : null,
-  };
-  const patterns: Record<string, RegExp> = {
-    top: /^(who (is |s |has )?(the )?)?(top (run )?scorer|highest (run )?scorer|scored (the )?most runs|leading run scorer|has (the )?most runs)$/,
-    score: /^(what (is |s )?)?(the )?(live |current |match )?score(card)?$/,
-    rate: /^(what (is |s )?)?(the )?(current )?run rate$/,
-    target:
-      /^(what (is |s )?)?(the )?(target|runs needed|how many runs (are )?needed|how many runs does india need)$/,
-    last: /^(what happened (on )?(the )?)?last ball$/,
-    sixes: /^how many sixes( in the match)?$/,
-    wickets: /^how many wickets( lost| down)?$/,
-    batting: /^who (is |s )?batting( now)?$/,
-  };
-  const query = q
-    .toLowerCase()
-    .replace(/[^a-z ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/ (so far|in this match|right now)$/, "");
-  let key = Object.keys(patterns).find((k) => patterns[k].test(query));
-  if (
-    !key &&
-    /^[a-z ]+$/.test(query) &&
-    !/[0-9]/.test(q) &&
-    query
-      .split(" ")
-      .every((word) =>
-        "who is the highest leading most top scorer batsman batter has made scored runs run how many there are what current match live score tell me about wickets down fallen lost batting now target need needed chase sixes hit ball happened on last delivery rate so far please can you give update"
-          .split(" ")
-          .includes(word),
-      )
-  ) {
-    key = await choose(
-      "Map cricket query to an exact statistic. top means highest run scorer. Use unknown for ambiguity. Query: " +
-        JSON.stringify(query),
-      [...Object.keys(facts), "unknown"],
-    );
-    return (key && facts[key]) || refusal;
-  }
-  if (!key || !facts[key]) return refusal;
-  const style = await choose(
-    "Choose a concise cricket answer for " +
-      JSON.stringify(q) +
-      " from these verified phrasings. Return index. 0: " +
-      facts[key] +
-      " 1: Match update — " +
-      facts[key],
-    ["0", "1"],
-  );
-  return (style === "1" ? "Match update — " : "") + facts[key];
+  return answerMatch(s,q,balls,choose);
 }
 export async function highlights(
   t: { runs: number; legal: number; bat: { four: number }[] },

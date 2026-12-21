@@ -20,3 +20,13 @@ class DecisionTest(unittest.TestCase):
                     self.assertEqual(result.status_code,status)
                     if status==200:
                         self.assertEqual(result.json(),{"choice":"B"})
+
+    def test_local_intent_is_constrained(self):
+        for raw, expected in [('"batting"', 'batting'), ('"999 runs"', None)]:
+            async def mock(*args, **kwargs):
+                return httpx.Response(200, request=httpx.Request("POST","http://localhost"),
+                    json={"response":raw})
+            with patch.dict("os.environ", {"XAI_API_KEY":"", "LOCAL_ASK_MODEL":"test"}), TestClient(app) as client:
+                with patch.object(app.state.client, "post", mock):
+                    result=client.post("/choose",json={"prompt":"Match question: at the crease?", "options":["unknown","batting"]})
+                    self.assertEqual(result.json(),{"choice":expected})

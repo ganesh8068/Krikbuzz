@@ -200,7 +200,14 @@ export function Ask() {
         </button>
       </form>
       <div className="prompts">
-        {["Top scorer?", "Run rate?", "Last ball?"].map((x) => (
+        {[
+          "Who’s batting?",
+          "Top scorer?",
+          "Run rate?",
+          "Last ball?",
+          "Last wicket?",
+          "Partnership?",
+        ].map((x) => (
           <button key={x} onClick={() => ask(x)}>
             {x}
           </button>
